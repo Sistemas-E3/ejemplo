@@ -96,6 +96,14 @@ class TestAttendanceReport(TransactionCase):
         with self.assertRaises(UserError):
             self.Report.get_report({'date_from': '2025-01-01', 'date_to': '2026-10-01'})
 
+    def test_excel_text_is_not_a_formula(self):
+        import openpyxl
+        self.ana.job_title = '=HYPERLINK("http://example.com","x")'
+        content, _name = self.Report.excel_file(dict(self.filters, search='Ana'))
+        cell = openpyxl.load_workbook(io.BytesIO(content)).worksheets[0].cell(5, 3)
+        self.assertEqual(cell.data_type, 's')
+        self.assertEqual(cell.value, '=HYPERLINK("http://example.com","x")')
+
     def test_excel_and_pdf(self):
         import openpyxl
         content, name = self.Report.excel_file(dict(self.filters, search='Ana'))

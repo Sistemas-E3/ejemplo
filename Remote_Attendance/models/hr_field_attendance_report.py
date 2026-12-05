@@ -1,7 +1,7 @@
 import io
 import unicodedata
 from collections import defaultdict
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 
 import pytz
 import xlsxwriter
@@ -40,7 +40,7 @@ class HrFieldAttendanceReport(models.AbstractModel):
     def _check_access(self):
         user = self.env.user
         if not user.has_group('Remote_Attendance.group_field_operations'):
-            raise AccessError(_("Solo el grupo Administrador de asistencias puede ver y exportar el reporte."))
+            raise AccessError(_("Solo el grupo Operaciones de campo puede ver y exportar el reporte."))
 
     @api.model
     def _dates(self, date_from, date_to):
@@ -256,7 +256,8 @@ class HrFieldAttendanceReport(models.AbstractModel):
     def excel_file(self, filters):
         days, rows, kpis = self._compute(filters)
         output = io.BytesIO()
-        book = xlsxwriter.Workbook(output, {'in_memory': True})
+        # Names typed in Odoo are written as text, never as formulas.
+        book = xlsxwriter.Workbook(output, {'in_memory': True, 'strings_to_formulas': False})
         bold = book.add_format({'bold': True})
         head = book.add_format({'bold': True, 'bg_color': '#EEF2F6', 'border': 1, 'align': 'center', 'valign': 'vcenter',
                                 'text_wrap': True})

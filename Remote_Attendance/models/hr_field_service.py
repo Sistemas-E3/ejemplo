@@ -1,6 +1,5 @@
 import base64
 import binascii
-import json
 import math
 from datetime import timedelta
 
@@ -26,6 +25,17 @@ def gps_distance_m(lat1, lon1, lat2, lon2):
     dlambda = math.radians(lon2 - lon1)
     a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2
     return 2 * radius * math.asin(math.sqrt(a))
+
+
+def clean_gps(latitude, longitude):
+    """(latitude, longitude) as floats, or (None, None) when missing or not a real position."""
+    try:
+        latitude, longitude = float(latitude), float(longitude)
+    except (TypeError, ValueError):
+        return None, None
+    if not (math.isfinite(latitude) and math.isfinite(longitude)) or abs(latitude) > 90 or abs(longitude) > 180:
+        return None, None
+    return latitude, longitude
 
 
 def clean_photo(data_url):
@@ -221,6 +231,7 @@ class HrFieldService(models.AbstractModel):
         ``project``, ``state`` and ``reasons``."""
         if kind and kind not in PUNCH_KINDS:
             raise UserError(_("Tipo de marcaje inválido."))
+        latitude, longitude = clean_gps(latitude, longitude)
         manual = owner.field_role == 'office' or self._manual_enabled()
         if not manual:
             employee_id = pin = None

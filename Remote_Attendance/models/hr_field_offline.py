@@ -112,9 +112,9 @@ class HrFieldServiceOffline(models.AbstractModel):
             return {'error': _("Tiene más de %s días: captúralo a mano.", MAX_DAYS)}
         kind = punch.get('kind') or None
         service = self.with_context(field_now=when, field_offline=True)
-        employee = service._identify(owner, punch.get('descriptor'), badge=punch.get('badge') or None)[0]
         try:
             with self.env.cr.savepoint():
+                employee = service._identify(owner, punch.get('descriptor'), badge=punch.get('badge') or None)[0]
                 result = service._punch(
                     owner, device,
                     descriptor=punch.get('descriptor'), badge=punch.get('badge') or None,
