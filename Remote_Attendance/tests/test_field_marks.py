@@ -200,28 +200,6 @@ class TestFieldMarks(TransactionCase):
         result = self._office(employee_id=self.borrowed.id, pin='0000')
         self.assertIn('error', result)
 
-    def test_enroll_from_link(self):
-        device = self.devices[self.supervisor]
-        newcomer = self.env['hr.employee'].create({'name': 'Nuevo', 'field_role': 'worker'})
-        args = (self.supervisor, device)
-        self.assertEqual(self.service._enroll(*args, '0000', newcomer.id, [vector(3.0)], consent=True),
-                         {'error': 'PIN incorrecto.'})
-        self.assertIn('error', self.service._enroll(*args, '1234', newcomer.id, [vector(3.0)]), "Consent is required")
-        result = self.service._enroll(*args, '1234', newcomer.id, [vector(3.0), vector(3.01)], consent=True)
-        self.assertEqual(result['count'], 2)
-        self.assertEqual(newcomer.field_face_ids.enrolled_by_id, self.supervisor)
-        self.assertTrue(newcomer.field_face_consent_date)
-        self.assertIn('error', self.service._enroll(*args, '1234', newcomer.id, [vector(4.0)], consent=True),
-                      "Replacing a face is done by Operaciones")
-        with self.assertRaises(UserError):
-            self.service._enroll(*args, '1234', self.office.id, [vector(4.0)], consent=True)
-        other = self.env['hr.employee'].create({'name': 'Otro', 'field_role': 'worker'})
-        result = self.service._enroll(self.office, self.devices[self.office], '9999', other.id,
-                                      [vector(5.0)], consent=True)
-        self.assertEqual(result['employee'], 'Otro', "The office tablet can register faces too")
-        with self._at(7, 0):
-            self.assertEqual(self._punch(self.supervisor, descriptor=vector(3.02), kind='in')['employee'], 'Nuevo')
-
     def test_invalid_kind_and_exit_without_entrance(self):
         with self.assertRaises(UserError):
             self._punch(self.supervisor, descriptor=vector(1.0), kind='nap')

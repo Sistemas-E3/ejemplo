@@ -28,6 +28,7 @@ export class FieldAttendanceReport extends Component {
             page: 0,
             data: null,
             loading: false,
+            showTimes: true,
             error: "",
         });
         onWillStart(() => this.load());
@@ -58,9 +59,38 @@ export class FieldAttendanceReport extends Component {
         return this.load();
     }
 
+    /**
+     * Departments offered in the filter. With a company selected, only that company's departments (and the
+     * ones without company) are listed. With "Todas las empresas", names repeated across companies get the
+     * company name so each entry can be told apart.
+     */
+    get departments() {
+        const all = this.state.data?.departments || [];
+        const companyId = Number(this.state.filters.company_id) || 0;
+        if (companyId) {
+            return all.filter((d) => !d.company_id || d.company_id === companyId)
+                .map((d) => ({ ...d, label: d.name }));
+        }
+        const repeated = {};
+        for (const d of all) {
+            repeated[d.name] = (repeated[d.name] || 0) + 1;
+        }
+        return all
+            .map((d) => ({ ...d, label: repeated[d.name] > 1 && d.company ? `${d.name} (${d.company})` : d.name }))
+            .sort((a, b) => a.label.localeCompare(b.label));
+    }
+
     onFilter(field, ev) {
         this.state.filters[field] = ev.target.value;
+        if (field === "company_id") {
+            // The chosen department may belong to another company: start over with all departments.
+            this.state.filters.department_id = "";
+        }
         return this.reload();
+    }
+
+    toggleTimes(ev) {
+        this.state.showTimes = ev.target.checked;
     }
 
     onSearch(ev) {

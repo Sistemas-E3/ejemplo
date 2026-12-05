@@ -7,7 +7,7 @@ y convertido automáticamente en sus horas.
 
 1. **Operaciones** (usuarios internos con el grupo *Asistencias en campo › Administrador de asistencias*):
    - En *Asistencias › Campo › Proyectos* asigna supervisores a cada proyecto y captura su ubicación y radio (200 m por defecto).
-   - En la ficha del empleado, pestaña **Campo**: rol (supervisor o trabajador), supervisor de la cuadrilla,
+   - En la ficha del empleado, pestaña **Asistencias**: rol (supervisor o trabajador), supervisor de la cuadrilla,
      PIN, **Generar enlace nuevo** y **Registrar rostro** (requiere consentimiento firmado).
    - En *Asistencias › Campo › Teléfonos* aprueba los teléfonos que solicitan acceso.
 2. **Supervisor** (sin usuario de Odoo): abre su enlace en su teléfono, elige con su PIN los **proyectos de hoy**
@@ -102,12 +102,11 @@ En *Asistencias › Campo › Listas de horas (Excel)*: **Nuevo**, elige el peri
 - Se puede cambiar en *Ajustes › Técnico › Parámetros del sistema*: `Remote_Attendance.day_start` (7),
   `Remote_Attendance.day_end` (17), `Remote_Attendance.lunch_hours` (1) y `Remote_Attendance.overtime_after` (1).
 
-## Registrar rostros sin cuenta de Odoo
+## Registrar rostros
 
-- **Desde el enlace del supervisor o la tablet de oficina**: botón *Registrar rostro de un empleado*. Se elige a la
-  persona (solo salen quienes aún no tienen rostro), se palomea el consentimiento, se toman 3 fotos y se confirma con
-  el PIN del dueño del enlace. Queda guardado quién lo registró; reemplazar un rostro lo hace Operaciones en Odoo
-  (*Borrar rostros* y registrar de nuevo).
+- **En la ficha del empleado** (pestaña *Asistencias*): botón *Registrar rostro*, con la cámara de la computadora o tablet.
+  Reemplazar un rostro: *Borrar rostros* y registrar de nuevo. El kiosco (enlace del supervisor o tablet de oficina)
+  ya no registra rostros: solo marca.
 - **Con la foto de la ficha** (*Asistencias › Campo › Registrar rostros con foto*): registra de golpe a todos los que
   tienen foto y aún no tienen rostro. Con una sola foto reconoce menos; a quien no reconozca, agréguenle 3 fotos en vivo.
 
@@ -126,6 +125,26 @@ solo hace falta si el número de la tarjeta es distinto al de nómina. La clave 
 - la lista de WhatsApp: `1608 Juan` o solo `1608` se reconoce por la clave antes que por el nombre
   (los números de 1 o 2 dígitos al inicio se toman como numeración de la lista);
 - buscar gente en el pase de lista.
+
+## Checador ZKTeco: usar los usuarios que ya tiene
+
+Si el checador ya tiene a su gente dada de alta con rostro (por ejemplo, desde el sistema anterior), no hay que
+volver a registrar a nadie ni usar **Enviar empleados activos**:
+
+1. En **Asistencias › Equipos › Checadores**, abre el checador aprobado y toca **Leer usuarios del checador**.
+   En su siguiente conexión (menos de un minuto) el checador manda su lista: número, nombre, tarjeta y si tiene
+   rostro o huella. En el checador no cambia nada.
+2. En la pestaña **Usuarios del checador** cada número queda empatado con un empleado de Odoo: por número
+   (número de registro o ID de credencial), por tarjeta, o por nombre en cualquier orden de palabras (en azul:
+   revísalos). En amarillo, los que no se encontraron.
+3. Si alguno está mal o vacío, elige el empleado correcto. Lo elegido a mano no cambia al volver a leer.
+4. Desde ahí, cada marcaje de ese número del checador es del empleado elegido. Los marcajes que ya habían llegado
+   con error se asignan solos al elegir el empleado.
+
+Un número que marca y no está en la lista aparece solo en **Usuarios de los checadores** como *Sin empleado*.
+La lista también se puede importar con Excel (checador, número, nombre). **Enviar empleados activos** ya no manda
+a quien está empatado ni usa un número que el checador tiene para otra persona, y **Quitar dados de baja** borra
+con el número que la persona tiene en el checador.
 
 ## Cargar la lista de WhatsApp (plan de contingencia)
 

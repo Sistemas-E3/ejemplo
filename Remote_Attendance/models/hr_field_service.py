@@ -121,7 +121,6 @@ class HrFieldService(models.AbstractModel):
             if owner.field_role == 'supervisor' else [],
             'crew': [{'id': e.id, 'name': e.name, 'key': e.field_key or '', 'face': bool(e.field_face_ids)}
                      for e in owner._field_candidates().sorted('name')],
-            'can_enroll': owner.field_role in ('supervisor', 'office'),
             'manual': owner.field_role == 'office' or self._manual_enabled(),
             'use_projects': self._use_projects(),
             'days': [day.isoformat() for day in self._roll_days(owner)]
@@ -422,37 +421,6 @@ class HrFieldService(models.AbstractModel):
             'state': vals.get('field_state') or 'valid',
             'reasons': reasons,
         }
-
-    @api.model
-    def _enroll(self, owner, device, pin, employee_id, descriptors, photo=None, consent=False):
-        """Register the reference face of an employee from a supervisor's phone or the office tablet.
-        Only employees without a face: replacing one is done by Operaciones in Odoo."""
-        if owner.field_role not in ('supervisor', 'office'):
-            raise UserError(_("Este enlace no puede registrar rostros."))
-        if not owner._field_check_pin(pin):
-            return {'error': _("PIN incorrecto.")}
-        employee = owner._field_candidates().filtered(lambda e: e.id == int(employee_id or 0))
-        if not employee:
-            raise UserError(_("Esa persona no es personal de campo."))
-        if employee.field_face_ids:
-            return {'error': _("%s ya tiene rostro registrado. Para cambiarlo, Operaciones debe borrar sus rostros en Odoo.",
-                               employee.name)}
-        if not consent and not employee.field_face_consent_date:
-            return {'error': _("Falta el consentimiento firmado del empleado.")}
-        if not descriptors or len(descriptors) > 10:
-            return {'error': _("Toma entre 1 y 10 fotos.")}
-        vectors = [parse_descriptor(descriptor) for descriptor in descriptors]
-        if not employee.field_face_consent_date:
-            employee.field_face_consent_date = employee._field_today()
-        image = clean_photo(photo)
-        self.env['hr.field.face'].create([{
-            'employee_id': employee.id,
-            'descriptor': json.dumps(vector),
-            'image': image if index == 0 else False,
-            'enrolled_by_id': owner.id,
-            'device_id': device.id,
-        } for index, vector in enumerate(vectors)])
-        return {'employee': employee.name, 'count': len(employee.field_face_ids)}
 
     @api.model
     def _gps_check(self, project, latitude, longitude, has_gps, reasons):

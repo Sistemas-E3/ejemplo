@@ -67,6 +67,14 @@ class TestAttendanceReport(TransactionCase):
         self.assertNotIn(self.beto.id, ids({'scope': 'office'}))
         self.assertEqual(ids({'search': '0102'}), {self.beto.id})
 
+    def test_departments_carry_their_company(self):
+        """The department filter is narrowed to the chosen company in the screen: each department says its company."""
+        dept_b = self.env['hr.department'].create({'name': 'Obra civil', 'company_id': self.company_b.id})
+        departments = {d['id']: d for d in self.Report.get_report(dict(self.filters))['departments']}
+        self.assertEqual(departments[dept_b.id]['company_id'], self.company_b.id)
+        self.assertEqual(departments[dept_b.id]['company'], 'Empresa B')
+        self.assertEqual(departments[self.dept.id]['company_id'], self.dept.company_id.id)
+
     def test_only_attendance_administrators(self):
         officer = new_test_user(self.env, login='rh_officer', groups='base.group_user,hr_attendance.group_hr_attendance_officer')
         with self.assertRaises(AccessError):
@@ -95,6 +103,11 @@ class TestAttendanceReport(TransactionCase):
         sheet = openpyxl.load_workbook(io.BytesIO(content)).worksheets[0]
         self.assertEqual(sheet.cell(5, 2).value, 'Ana Puntual')
         self.assertEqual([sheet.cell(5, c).value for c in (6, 7, 8)], ['A', 'A', 'F'])
+        daily = openpyxl.load_workbook(io.BytesIO(content))['Horarios']
+        self.assertEqual(daily.cell(5, 2).value, 'Ana Puntual')
+        self.assertEqual(daily.cell(5, 3).value, '07:05 a. m.', "Entrance of Monday")
+        self.assertEqual(daily.cell(5, 6).value, '05:00 p. m.', "Exit of Monday")
+        self.assertEqual(daily.cell(5, 11).value, 'FALTA', "Wednesday 30: absent")
         html, _type = self.env['ir.actions.report']._render_qweb_html(
             'Remote_Attendance.attendance_report_pdf', [], data={'filters': dict(self.filters, search='Ana')})
         self.assertIn(b'Ana Puntual', html)

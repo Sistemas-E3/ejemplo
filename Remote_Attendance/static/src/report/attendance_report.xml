@@ -41,8 +41,8 @@
                     </select>
                     <select class="form-select form-select-sm" t-on-change="(ev) => this.onFilter('department_id', ev)">
                         <option value="">Todos los departamentos</option>
-                        <t t-foreach="state.data.departments" t-as="d" t-key="d.id">
-                            <option t-att-value="d.id" t-att-selected="state.filters.department_id == d.id" t-esc="d.name"/>
+                        <t t-foreach="departments" t-as="d" t-key="d.id">
+                            <option t-att-value="d.id" t-att-selected="state.filters.department_id == d.id" t-esc="d.label"/>
                         </t>
                     </select>
                     <select class="form-select form-select-sm" t-on-change="(ev) => this.onFilter('scope', ev)">
@@ -67,7 +67,15 @@
                 <t t-foreach="Object.entries(state.data.codes)" t-as="entry" t-key="entry[0]">
                     <span t-attf-class="o_far_code o_far_{{entry[0]}}" t-esc="entry[0]"/> <span class="me-3" t-esc="entry[1]"/>
                 </t>
-                <span class="o_far_dot"/> <span>Por revisar</span>
+                <span class="o_far_dot"/> <span class="me-3">Por revisar</span>
+                <span class="o_far_legend_times" t-if="state.showTimes">
+                    <i class="fa fa-sign-in"/> Entrada <i class="fa fa-cutlery ms-2"/> Comida (salida–regreso) <i class="fa fa-sign-out ms-2"/> Salida
+                    <span class="o_far_late ms-2">14:20</span> tardó más en comer
+                </span>
+                <label class="o_far_switch form-check form-switch ms-auto mb-0">
+                    <input type="checkbox" class="form-check-input" t-att-checked="state.showTimes" t-on-change="toggleTimes"/>
+                    <span class="form-check-label">Mostrar horarios</span>
+                </label>
             </div>
 
             <div class="alert alert-danger mx-3" t-if="state.error" t-esc="state.error"/>
@@ -104,6 +112,17 @@
                                     <td class="o_far_cell" t-att-title="cellTitle(row, cell, state.data.days[cell_index])">
                                         <span t-if="cell.flag" class="o_far_dot"/>
                                         <span t-if="cell.code" t-attf-class="o_far_code o_far_{{cell.code}}" t-esc="cell.code"/>
+                                        <div t-if="state.showTimes and cell.in" class="o_far_times">
+                                            <div title="Entrada"><i class="fa fa-sign-in"/><span t-esc="cell.in"/></div>
+                                            <div title="Comida: salida y regreso" class="o_far_lunch">
+                                                <i class="fa fa-cutlery"/>
+                                                <t t-if="cell.lunch_out">
+                                                    <span t-esc="cell.lunch_out"/>–<span t-if="cell.lunch_in" t-att-class="cell.lunch == 'TT' ? 'o_far_late' : ''" t-esc="cell.lunch_in"/><span t-else="" class="o_far_late" title="No ha regresado">…</span>
+                                                </t>
+                                                <span t-else="" class="o_far_missing">--:--</span>
+                                            </div>
+                                            <div title="Salida"><i class="fa fa-sign-out"/><span t-att-class="cell.out ? '' : 'o_far_missing'" t-esc="cell.out or '--:--'"/></div>
+                                        </div>
                                     </td>
                                 </t>
                                 <td class="o_far_num" t-esc="row.totals.A"/>
