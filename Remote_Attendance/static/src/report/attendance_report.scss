@@ -85,6 +85,18 @@
     .o_far_V { background: #e7f1fb; color: #1565c0; }
     .o_far_P { background: #efedff; color: #6a4fbf; }
     .o_far_I { background: #f9ece7; color: #ad1457; }
+    // Entrance, lunch and exit of the day, under the code.
+    .o_far_times {
+        display: grid; width: max-content; margin: 3px auto 0; gap: 1px; font-size: .7rem; line-height: 1.2; text-align: left;
+        font-variant-numeric: tabular-nums;
+        > div { display: flex; gap: 4px; align-items: center; white-space: nowrap; }
+        i { width: 11px; text-align: center; opacity: .5; }
+        .o_far_lunch { opacity: .8; }
+    }
+    .o_far_late { color: #ef6c00; font-weight: 600; }
+    .o_far_missing { opacity: .45; }
+    .o_far_legend_times { white-space: nowrap; i { opacity: .6; } }
+    .o_far_switch { padding-top: 2px; }
     .o_far_mini { display: inline-block; min-width: 20px; padding: 0 3px; border-radius: 3px; font-size: .7rem; }
     .o_far_dot {
         display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ef6c00;

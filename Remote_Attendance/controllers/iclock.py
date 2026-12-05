@@ -37,7 +37,7 @@ class FieldClock(http.Controller):
             "Delay=30",
             "TransTimes=00:00;14:05",
             "TransInterval=1",
-            "TransFlag=TransData AttLog",
+            "TransFlag=TransData AttLog EnrollUser ChgUser",
             f"TimeZone={self._offset_hours(clock.tz)}",
             "Realtime=1",
             "Encrypt=None",
@@ -52,8 +52,14 @@ class FieldClock(http.Controller):
         if request.httprequest.method == 'GET':
             return self._text(self._options(clock))
         table = (kwargs.get('table') or '').upper()
+        if table in ('OPERLOG', 'USERINFO') and clock.state == 'approved':
+            # Users of the clock (answer to "Leer usuarios" or someone registered on the clock), mixed with
+            # the operation log, which is not used.
+            body = request.httprequest.get_data(as_text=False).decode('utf-8', errors='replace')
+            clock._clock_store_users(body)
+            return self._text("OK")
         if table != 'ATTLOG':
-            # Operation log, photos, users...: nothing to do with them.
+            # Photos and the rest: nothing to do with them.
             return self._text("OK")
         if clock.state != 'approved':
             _logger.info("Time clock %s (%s) sent punches but is not approved", clock.serial, clock.state)
@@ -61,6 +67,19 @@ class FieldClock(http.Controller):
         body = request.httprequest.get_data(as_text=False).decode('utf-8', errors='replace')
         count = clock._clock_receive(body, kwargs.get('Stamp'))
         return self._text(f"OK: {count}")
+
+    @http.route(['/iclock/querydata', '/iclock/querydata.aspx'], type='http', auth='public', methods=['POST'],
+                csrf=False, save_session=False, sitemap=False)
+    def querydata(self, **kwargs):
+        # PUSH 3.x firmware answers "DATA QUERY tablename=user" here.
+        clock = self._clock()
+        if not clock or clock.state != 'approved':
+            return self._text("ERROR", status=403)
+        body = request.httprequest.get_data(as_text=False).decode('utf-8', errors='replace')
+        count = 0
+        if (kwargs.get('tablename') or '').lower() in ('user', 'biodata', 'templatev10'):
+            count = clock._clock_store_users(body)
+        return self._text(f"{(kwargs.get('tablename') or 'user').lower()}={count}")
 
     @http.route(['/iclock/getrequest', '/iclock/getrequest.aspx'], type='http', auth='public', methods=['GET'],
                 csrf=False, save_session=False, sitemap=False)

@@ -37,6 +37,12 @@
                     .far .A { background: #e5f4e4; } .far .R { background: #f9eeda; } .far .F { background: #fbebeb; }
                     .far .V { background: #e7f1fb; } .far .P { background: #efedff; } .far .I { background: #f9ece7; }
                     .far .we { background: #f2f2f2; }
+                    .far td .ts { display: inline-block; text-align: left; margin-top: 1px; }
+                    .far td .t { font-size: 7px; color: #333; white-space: nowrap; line-height: 1.25; }
+                    .far td .t .l { color: #888; display: inline-block; width: 20px; }
+                    .far td .t.c { color: #777; }
+                    .far td b.k { display: block; }
+                    .far td .t.late, .far td .t .late, .far .late { color: #e65100; font-weight: bold; }
                     .far tr { page-break-inside: avoid; }
                     .far thead { display: table-header-group; }
                 </style>
@@ -51,6 +57,11 @@
                         <t t-foreach="codes.items()" t-as="code"><b t-esc="code[0]"/> = <t t-esc="code[1]"/>   </t>
                         <t t-if="not detailed"> · Periodo mayor a un mes: se imprimen solo los totales (el detalle por día está en el Excel).</t>
                     </div>
+                    <!-- Up to a week: labelled times. Up to 16 days: the four times stacked. More: no room, only the code. -->
+                    <t t-set="times_mode" t-value="detailed and (len(days) &lt;= 7 and 'full' or (len(days) &lt;= 16 and 'compact' or '')) or ''"/>
+                    <div t-if="times_mode == 'full'" style="margin-bottom: 4px;">En cada día: <b>Ent</b> = entrada · <b>Com</b> = salida y regreso de comer · <b>Sal</b> = salida · <span class="late">naranja</span> = tardó más en comer o no regresó.</div>
+                    <div t-if="times_mode == 'compact'" style="margin-bottom: 4px;">En cada día, de arriba abajo: entrada, salida a comer, regreso de comer y salida · <span class="late">naranja</span> = tardó más en comer o no regresó.</div>
+                    <div t-if="detailed and not times_mode" style="margin-bottom: 4px;">Periodo mayor a 16 días: las horas de entrada, comida y salida están en el Excel (hoja "Entradas y salidas").</div>
                     <table>
                         <thead>
                             <tr>
@@ -66,7 +77,22 @@
                                     <td t-esc="row['key']"/>
                                     <td class="n"><t t-esc="row['name']"/><t t-if="row['job']"> · <t t-esc="row['job']"/></t><div t-if="row['department'] or row['company']" class="d"><t t-esc="row['department']"/><t t-if="row['department'] and row['company']"> · </t><t t-esc="row['company']"/></div></td>
                                     <t t-if="detailed">
-                                        <t t-foreach="row['cells']" t-as="cell"><td t-att-class="cell['code']" t-esc="cell['code']"/></t>
+                                        <t t-foreach="row['cells']" t-as="cell">
+                                            <td t-att-class="cell['code']">
+                                                <b class="k" t-esc="cell['code']"/>
+                                                <div t-if="cell['in'] and times_mode == 'full'" class="ts">
+                                                    <div class="t"><span class="l">Ent</span><t t-esc="cell['in']"/></div>
+                                                    <div class="t c"><span class="l">Com</span><t t-if="cell['lunch_out']"><t t-esc="cell['lunch_out']"/>-<span t-att-class="cell['lunch'] in ('TT', 'IA') and 'late' or ''" t-esc="cell['lunch_in'] or '...'"/></t><t t-else="">--:--</t></div>
+                                                    <div class="t"><span class="l">Sal</span><t t-esc="cell['out'] or '--:--'"/></div>
+                                                </div>
+                                                <div t-if="cell['in'] and times_mode == 'compact'" class="ts">
+                                                    <div class="t" t-esc="cell['in']"/>
+                                                    <div class="t c" t-esc="cell['lunch_out'] or '--:--'"/>
+                                                    <div t-attf-class="t c {{ cell['lunch'] in ('TT', 'IA') and 'late' or '' }}" t-esc="cell['lunch_in'] or (cell['lunch_out'] and '...' or '--:--')"/>
+                                                    <div class="t" t-esc="cell['out'] or '--:--'"/>
+                                                </div>
+                                            </td>
+                                        </t>
                                     </t>
                                     <td t-esc="row['totals']['A']"/><td t-esc="row['totals']['R']"/><td t-esc="row['totals']['F']"/>
                                     <td t-esc="row['totals']['V']"/><td t-esc="row['totals']['P']"/><td t-esc="row['totals']['I']"/>

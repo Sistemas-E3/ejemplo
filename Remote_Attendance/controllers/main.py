@@ -64,6 +64,8 @@ class FieldAttendance(http.Controller):
             'owner_name': owner.name,
             'is_supervisor': owner.field_role == 'supervisor',
             'role': owner.field_role,
+            # Absolute address of the icon, for the preview of the link in WhatsApp.
+            'base_url': request.httprequest.host_url.rstrip('/'),
         })
 
     @http.route('/campo/<string:token>/register', type='json', auth='public')
@@ -115,16 +117,6 @@ class FieldAttendance(http.Controller):
             overtime=None if overtime is None else bool(overtime),
         )
 
-    @http.route('/campo/<string:token>/rostro', type='json', auth='public')
-    def enroll_from_link(self, token, device_key=None, pin=None, employee_id=None, descriptors=None,
-                         photo=None, consent=False):
-        owner = self._owner(token)
-        device = owner and self._approved_device(owner, device_key)
-        if not device:
-            return {'error': _("Teléfono no autorizado.")}
-        return self._safe(self._service()._enroll, owner, device, pin, employee_id, descriptors,
-                          photo=photo, consent=bool(consent))
-
     @http.route('/campo/<string:token>/comida', type='json', auth='public')
     def late_lunch(self, token, device_key=None, pin=None, employee_id=None, date=None,
                    lunch_out=None, lunch_in=None, project_id=None):
@@ -172,8 +164,8 @@ class FieldAttendance(http.Controller):
             raise request.not_found()
         start = '/campo/' + token
         manifest = {
-            'name': _("Asistencia · %s", owner.name),
-            'short_name': _("Asistencia"),
+            'name': "Asistencia Etres",
+            'short_name': "Asistencia Etres",
             'start_url': start,
             'scope': start,
             'display': 'standalone',

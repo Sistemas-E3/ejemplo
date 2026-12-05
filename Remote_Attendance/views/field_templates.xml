@@ -13,7 +13,13 @@
     <template id="field_kiosk_page" name="Asistencias en campo: kiosco">&lt;!DOCTYPE html&gt;
         <html lang="es">
             <head>
-                <title>Marcaje en campo</title>
+                <title>Asistencia Etres</title>
+                <meta name="application-name" content="Asistencia Etres"/>
+                <meta name="apple-mobile-web-app-title" content="Asistencia Etres"/>
+                <meta property="og:title" content="Asistencia Etres"/>
+                <meta property="og:description" content="Registro de asistencia con reconocimiento facial"/>
+                <meta property="og:type" content="website"/>
+                <meta property="og:image" t-attf-content="#{base_url}/Remote_Attendance/static/src/img/icon-512.png"/>
                 <t t-call="Remote_Attendance.field_page_head"/>
                 <link rel="manifest" t-attf-href="/campo/#{token}/app.webmanifest"/>
                 <link rel="apple-touch-icon" href="/Remote_Attendance/static/src/img/icon-192.png"/>
@@ -86,25 +92,9 @@
                             <button type="button" class="fk-btn fk-btn-primary" data-kind="out" disabled="disabled">Salida</button>
                         </div>
                         <div class="fk-office-result" id="office-result" hidden="hidden"></div>
-                        <div class="fk-card" id="enroll-box" hidden="hidden">
-                            <h2>Registrar rostro</h2>
-                            <input type="search" id="enroll-search" class="fk-input" placeholder="Buscar por nombre o clave" autocomplete="off"/>
-                            <select id="enroll-employee" class="fk-input" aria-label="Empleado"></select>
-                            <label class="fk-check">
-                                <input type="checkbox" id="enroll-consent"/>
-                                <span>El empleado firmó el consentimiento para el uso de su rostro.</span>
-                            </label>
-                            <p>Toma 3 fotos con la cara de frente y buena luz, moviendo un poco la cara entre cada una.</p>
-                            <div class="fk-muted" id="enroll-count">Fotos: 0</div>
-                            <button type="button" class="fk-btn fk-btn-light fk-btn-big" id="enroll-shot">Tomar foto</button>
-                            <input type="password" inputmode="numeric" id="enroll-pin" class="fk-input" placeholder="Tu PIN" autocomplete="off"/>
-                            <button type="button" class="fk-btn fk-btn-primary" id="enroll-save" disabled="disabled">Guardar rostro</button>
-                            <button type="button" class="fk-btn fk-btn-light" id="enroll-close">Terminar</button>
-                        </div>
                         <button type="button" class="fk-btn fk-btn-light" id="btn-change">Cambiar de proyecto</button>
                         <button type="button" class="fk-btn fk-btn-light" id="btn-lunch" hidden="hidden">Registrar comida después</button>
                         <button type="button" class="fk-btn fk-btn-light" id="btn-office-pin" hidden="hidden">Marcar con PIN</button>
-                        <button type="button" class="fk-btn fk-btn-light" id="btn-enroll" hidden="hidden">Registrar rostro de un empleado</button>
                     </section>
 
                     <section id="panel-projects" class="fk-sheet" hidden="hidden">

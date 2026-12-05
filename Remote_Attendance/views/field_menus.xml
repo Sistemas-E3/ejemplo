@@ -49,9 +49,13 @@
               action="hr_field_device_action"/>
     <menuitem id="menu_field_clocks" name="Checadores" parent="menu_field_equipment" sequence="2"
               action="hr_field_clock_action"/>
+    <menuitem id="menu_field_clock_users" name="Usuarios de los checadores" parent="menu_field_equipment" sequence="3"
+              action="hr_field_clock_user_action"/>
 
-    <menuitem id="hr_attendance.menu_hr_attendance_reporting" name="Análisis" parent="hr_attendance.menu_hr_attendance_root"
-              sequence="6" groups="Remote_Attendance.group_field_operations,-hr_attendance.group_hr_attendance_officer"/>
+    <!-- Odoo's own attendance analysis is replaced by our attendance report. -->
+    <record id="hr_attendance.menu_hr_attendance_reporting" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
 
     <menuitem id="menu_field_settings" name="Configuración" parent="hr_attendance.menu_hr_attendance_root" sequence="99"
               groups="Remote_Attendance.group_field_operations"/>

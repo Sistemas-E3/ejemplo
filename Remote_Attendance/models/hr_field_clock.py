@@ -6,6 +6,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 from odoo.addons.base.models.res_partner import _tz_get
 
+from .hr_field_clock_user import USER_QUERY, USER_QUERY_V3, parse_clock_line
 from .hr_field_service import REPEAT_MINUTES
 
 MAX_PENDING_CLOCKS = 5
@@ -41,6 +42,11 @@ class HrFieldClock(models.Model):
     pending_command_count = fields.Integer("Órdenes por enviar", compute='_compute_log_count')
     log_count = fields.Integer("Número de registros", compute='_compute_log_count')
     error_count = fields.Integer("Con error", compute='_compute_log_count')
+    user_ids = fields.One2many('hr.field.clock.user', 'clock_id', string="Usuarios del checador")
+    user_count = fields.Integer("Usuarios", compute='_compute_user_count')
+    unmatched_user_count = fields.Integer("Sin empleado", compute='_compute_user_count')
+    users_requested_on = fields.Datetime("Usuarios pedidos el", readonly=True, copy=False)
+    users_read_on = fields.Datetime("Usuarios leídos el", readonly=True, copy=False)
 
     _sql_constraints = [('serial_unique', 'unique(serial)', "Ya hay un checador con ese número de serie.")]
 
@@ -50,6 +56,12 @@ class HrFieldClock(models.Model):
             clock.log_count = Log.search_count([('clock_id', '=', clock.id)])
             clock.error_count = Log.search_count([('clock_id', '=', clock.id), ('state', '=', 'error')])
             clock.pending_command_count = len(clock.command_ids.filtered(lambda c: c.state in ('pending', 'sent')))
+
+    @api.depends('user_ids.employee_id')
+    def _compute_user_count(self):
+        for clock in self:
+            clock.user_count = len(clock.user_ids)
+            clock.unmatched_user_count = len(clock.user_ids.filtered(lambda u: not u.employee_id))
 
     def action_approve(self):
         self.write({'state': 'approved'})
@@ -62,6 +74,77 @@ class HrFieldClock(models.Model):
         action = self.env['ir.actions.act_window']._for_xml_id('Remote_Attendance.hr_field_clock_log_action')
         action['domain'] = [('clock_id', '=', self.id)]
         return action
+
+    def action_view_users(self):
+        self.ensure_one()
+        action = self.env['ir.actions.act_window']._for_xml_id('Remote_Attendance.hr_field_clock_user_action')
+        action['domain'] = [('clock_id', '=', self.id)]
+        action['context'] = {'default_clock_id': self.id}
+        return action
+
+    def action_read_users(self):
+        """Ask the clock for the people registered on it (number, name, card). Nothing on the clock changes:
+        it answers on its next connection and each one is matched with an Odoo employee."""
+        for clock in self:
+            clock._clock_queue([USER_QUERY])
+            clock.users_requested_on = fields.Datetime.now()
+        return self._clock_notify(_("El checador mandará su lista de usuarios en su siguiente conexión (menos de un "
+                                    "minuto si está prendido). Después revisa la pestaña Usuarios del checador."))
+
+    def action_match_users(self):
+        """Match again every clock user that was not matched by hand."""
+        self.mapped('user_ids')._clock_auto_match(again=True)
+
+    def _clock_employee_for(self, key):
+        """Employee of a clock user number: the match reviewed by Operations first, then the employee
+        whose registration number or "ID de credencial" is that number."""
+        self.ensure_one()
+        user = self.env['hr.field.clock.user'].sudo().search(
+            [('clock_id', '=', self.id), ('pin', '=', key), ('employee_id', '!=', False)], limit=1)
+        if user and user.employee_id.active:
+            return user.employee_id
+        return self.env['hr.employee'].sudo()._field_clock_employee(key)
+
+    def _clock_store_users(self, body):
+        """Save the users the clock sent (``USER PIN=..`` on PUSH 2.x, ``user pin=..`` on 3.x) and match
+        them. Fingerprints and faces only mark that the person has them; they are not stored.
+        Return the number of users read."""
+        self.ensure_one()
+        User = self.env['hr.field.clock.user'].sudo()
+        now = fields.Datetime.now()
+        existing = {u.pin: u for u in self.user_ids}
+        new_vals, touched = {}, User.browse()
+        for line in (body or '').splitlines():
+            kind, values = parse_clock_line(line)
+            pin = (values.get('pin') or '').strip()[:32]
+            if not pin:
+                continue
+            vals = {}
+            if kind == 'user':
+                name = ' '.join((values.get('name') or '').split())[:64]
+                card = (values.get('card') or values.get('cardno') or '').strip('[] ')
+                card = card.lstrip('0') if card.strip('0') else ''
+                vals = {'name': name or False, 'card': card[:32] or False, 'read_on': now}
+            elif kind in ('fp', 'templatev10'):
+                vals = {'has_finger': True}
+            elif kind == 'face':
+                vals = {'has_face': True}
+            elif kind == 'biodata':
+                vals = {'has_finger': True} if values.get('type') == '1' else {'has_face': True}
+            else:
+                continue
+            if pin in existing:
+                existing[pin].write(vals)
+                touched |= existing[pin]
+            else:
+                new_vals.setdefault(pin, {'clock_id': self.id, 'pin': pin}).update(vals)
+        created = User.create(list(new_vals.values()))
+        # A new name or card may give a match that was missing.
+        touched.filtered(lambda u: not u.employee_id)._clock_auto_match()
+        count = len(touched.filtered('read_on') | created.filtered('read_on'))
+        if count:
+            self.users_read_on = now
+        return count
 
     def _clock_users(self):
         """Employees that should be on the clocks: active, with a registration number or badge."""
@@ -81,21 +164,36 @@ class HrFieldClock(models.Model):
 
     def action_send_employees(self):
         """Create or update every active employee on the clock (number and name). Faces and fingerprints
-        are still registered on the clock itself."""
-        total = 0
+        are still registered on the clock itself.
+
+        Employees already matched with a user of the clock are left alone (they are there, with their face),
+        and so is any number that the clock already uses for somebody else."""
+        total = skipped = 0
         for clock in self:
-            employees = clock._clock_users()
-            total += len(employees)
-            clock._clock_queue([clock._clock_user_command(e) for e in employees])
-        return self._clock_notify(_("Se mandarán %s empleados al checador en su siguiente conexión.", total))
+            matched = clock.user_ids.filtered('employee_id')
+            used = {u.pin: u.employee_id for u in matched}
+            employees = clock._clock_users() - matched.mapped('employee_id')
+            send = employees.filtered(lambda e: used.get(self._clock_pin(e), e) == e)
+            skipped += len(employees) - len(send)
+            total += len(send)
+            clock._clock_queue([clock._clock_user_command(e) for e in send])
+        message = _("Se mandarán %s empleados al checador en su siguiente conexión.", total)
+        if skipped:
+            message += " " + _("%s no se mandan porque su número ya es de otra persona en el checador.", skipped)
+        return self._clock_notify(message)
 
     def action_remove_archived(self):
-        """Delete from the clock the employees archived in Odoo."""
-        archived = self.env['hr.employee'].sudo().with_context(active_test=False).search(
-            [('active', '=', False)]).filtered(lambda e: self._clock_pin(e))
+        """Delete from the clock the employees archived in Odoo (with the number they have on the clock)."""
+        archived = self.env['hr.employee'].sudo().with_context(active_test=False).search([('active', '=', False)])
+        total = 0
         for clock in self:
-            clock._clock_queue([f"DATA DELETE USERINFO PIN={self._clock_pin(e)}" for e in archived])
-        return self._clock_notify(_("Se quitarán %s empleados dados de baja del checador.", len(archived)))
+            pins = {u.pin for u in clock.user_ids if u.employee_id in archived}
+            pins |= {self._clock_pin(e) for e in archived if self._clock_pin(e)}
+            # A number that the clock uses for an active employee is not deleted.
+            pins -= {u.pin for u in clock.user_ids if u.employee_id.active}
+            total += len(pins)
+            clock._clock_queue([f"DATA DELETE USERINFO PIN={pin}" for pin in sorted(pins)])
+        return self._clock_notify(_("Se quitarán %s empleados dados de baja del checador.", total))
 
     @api.model
     def _clock_pin(self, employee):
@@ -133,8 +231,15 @@ class HrFieldClock(models.Model):
                 continue
             command = Command.search([('id', '=', int(values['ID'])), ('clock_id', '=', self.id)])
             if command:
-                ok = values.get('Return', '').strip() == '0'
-                command.write({'state': 'done' if ok else 'error', 'return_code': values.get('Return', '')[:16]})
+                code = values.get('Return', '').strip()
+                ok = code == '0'
+                if command.command == USER_QUERY_V3:
+                    # PUSH 3.x answers with the number of users sent.
+                    ok = code.isdigit()
+                elif command.command == USER_QUERY and not ok:
+                    # The clock does not know the old order: ask with the new one.
+                    self._clock_queue([USER_QUERY_V3])
+                command.write({'state': 'done' if ok else 'error', 'return_code': code[:16]})
 
     @api.model
     def _clock_seen(self, serial, ip=None):
@@ -229,13 +334,18 @@ class HrFieldClockLog(models.Model):
     attendance_id = fields.Many2one('hr.attendance', "Asistencia", readonly=True, ondelete='set null')
 
     def _clock_process(self):
-        Employee = self.env['hr.employee'].sudo()
         service = self.env['hr.field.service'].sudo()
+        User = self.env['hr.field.clock.user'].sudo()
         for log in self.sorted(lambda l: (l.punch_time, l.id)):
-            employee = Employee._field_clock_employee(log.employee_key)
+            employee = log.clock_id._clock_employee_for(log.employee_key)
             if not employee:
+                # The number shows up in Usuarios del checador so Operations can say whose it is.
+                if not User.search_count([('clock_id', '=', log.clock_id.id), ('pin', '=', log.employee_key)]):
+                    User.with_context(clock_no_reprocess=True).create(
+                        {'clock_id': log.clock_id.id, 'pin': log.employee_key})
                 log.write({'state': 'error', 'employee_id': False, 'result': _(
-                    "La clave %s no es el número de registro de ningún empleado.", log.employee_key)})
+                    "El usuario %s del checador no está empatado con ningún empleado: elígelo en el checador, "
+                    "pestaña Usuarios del checador.", log.employee_key)})
                 continue
             if not log.clock_id._clock_allows(employee):
                 log.write({'state': 'ignored', 'employee_id': employee.id, 'attendance_id': False, 'result': _(

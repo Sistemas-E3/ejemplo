@@ -24,6 +24,9 @@
             <form string="Checador">
                 <header>
                     <button name="action_approve" type="object" string="Aprobar" class="btn-primary" invisible="state == 'approved'"/>
+                    <button name="action_read_users" type="object" string="Leer usuarios del checador" class="btn-primary"
+                            invisible="state != 'approved'"
+                            help="Trae los números y nombres que ya están dados de alta en el checador (con su rostro) y los empata con los empleados de Odoo. No cambia nada en el checador."/>
                     <button name="action_send_employees" type="object" string="Enviar empleados activos" invisible="state != 'approved'"
                             confirm="Se dará de alta o actualizará en el checador a cada empleado activo con número de registro. ¿Continuar?"/>
                     <button name="action_remove_archived" type="object" string="Quitar dados de baja" invisible="state != 'approved'"
@@ -36,6 +39,19 @@
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_logs" type="object" class="oe_stat_button" icon="fa-list">
                             <field name="log_count" widget="statinfo" string="Registros"/>
+                        </button>
+                        <button name="action_view_users" type="object" class="oe_stat_button" icon="fa-users">
+                            <div class="o_stat_info">
+                                <span class="o_stat_value"><field name="user_count"/></span>
+                                <span class="o_stat_text">Usuarios</span>
+                            </div>
+                        </button>
+                        <button name="action_view_users" type="object" class="oe_stat_button text-warning" icon="fa-user-times"
+                                invisible="not unmatched_user_count">
+                            <div class="o_stat_info">
+                                <span class="o_stat_value"><field name="unmatched_user_count"/></span>
+                                <span class="o_stat_text">Sin empleado</span>
+                            </div>
                         </button>
                     </div>
                     <group>
@@ -54,6 +70,31 @@
                         </group>
                     </group>
                     <notebook>
+                        <page string="Usuarios del checador" name="users">
+                            <div class="text-muted mb-2">
+                                Las personas dadas de alta en el checador y el empleado de Odoo al que se le asignan sus
+                                marcajes. Se empatan solas por número, tarjeta o nombre; si alguna está mal o vacía,
+                                elige el empleado correcto. Al elegirlo, sus marcajes con error se asignan solos.
+                                <span invisible="not users_read_on">Última lectura: <field name="users_read_on" class="d-inline"/>.</span>
+                                <span invisible="not users_requested_on or users_read_on">Pedido el <field name="users_requested_on" class="d-inline"/>; esperando a que el checador conteste.</span>
+                            </div>
+                            <button name="action_match_users" type="object" string="Volver a empatar" icon="fa-refresh"
+                                    class="btn-secondary mb-2" invisible="not user_ids"
+                                    help="Vuelve a buscar el empleado de cada usuario; los que elegiste a mano no cambian."/>
+                            <field name="user_ids" context="{'default_clock_id': id}">
+                                <list editable="bottom" decoration-warning="not employee_id" decoration-info="match == 'name'">
+                                    <field name="pin"/>
+                                    <field name="name"/>
+                                    <field name="employee_id" widget="many2one_avatar_employee" options="{'no_create': True}"/>
+                                    <field name="match" widget="badge" decoration-success="match in ('number', 'card')"
+                                           decoration-info="match == 'name'" decoration-primary="match == 'manual'"/>
+                                    <field name="has_face" optional="show"/>
+                                    <field name="has_finger" optional="hide"/>
+                                    <field name="card" optional="hide"/>
+                                    <field name="error_count" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Órdenes al checador" name="commands">
                             <field name="command_ids" readonly="1">
                                 <list decoration-danger="state == 'error'" decoration-muted="state == 'done'">
@@ -69,7 +110,8 @@
                     <div class="text-muted">
                         En el checador: Menú › Comunicación › Configuración del servidor en la nube (ADMS).
                         Dirección del servidor: la de este Odoo; puerto 443 con HTTPS.
-                        En cada usuario del checador, el número de usuario es el número de registro del empleado en Odoo (campo u oficina).
+                        Si el checador ya tiene a su gente dada de alta, toca <b>Leer usuarios del checador</b> y revisa el empate;
+                        no hace falta volver a registrar rostros. Para gente nueva, el número de usuario es el número de registro del empleado en Odoo.
                     </div>
                 </sheet>
                 <chatter/>
@@ -84,6 +126,68 @@
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Aún no se conecta ningún checador</p>
             <p>Configura en el checador la dirección de este Odoo. Al conectarse aparece aquí como pendiente; apruébalo para que se acepten sus marcajes.</p>
+        </field>
+    </record>
+
+    <record id="hr_field_clock_user_view_list" model="ir.ui.view">
+        <field name="name">hr.field.clock.user.list</field>
+        <field name="model">hr.field.clock.user</field>
+        <field name="arch" type="xml">
+            <list string="Usuarios de los checadores" editable="bottom" multi_edit="1"
+                  decoration-warning="not employee_id" decoration-info="match == 'name'">
+                <field name="clock_id" options="{'no_create': True}"/>
+                <field name="pin"/>
+                <field name="name"/>
+                <field name="employee_id" widget="many2one_avatar_employee" options="{'no_create': True}"/>
+                <field name="match" widget="badge" decoration-success="match in ('number', 'card')"
+                       decoration-info="match == 'name'" decoration-primary="match == 'manual'"/>
+                <field name="has_face" optional="show"/>
+                <field name="has_finger" optional="hide"/>
+                <field name="card" optional="hide"/>
+                <field name="read_on" optional="hide"/>
+                <field name="error_count" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="hr_field_clock_user_view_search" model="ir.ui.view">
+        <field name="name">hr.field.clock.user.search</field>
+        <field name="model">hr.field.clock.user</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="pin"/>
+                <field name="employee_id"/>
+                <field name="clock_id"/>
+                <filter name="unmatched" string="Sin empleado" domain="[('employee_id', '=', False)]"/>
+                <filter name="by_name" string="Empatados por nombre (revisar)" domain="[('match', '=', 'name')]"/>
+                <separator/>
+                <filter name="no_face" string="Sin rostro en el checador" domain="[('has_face', '=', False)]"/>
+                <group>
+                    <filter name="group_clock" string="Checador" context="{'group_by': 'clock_id'}"/>
+                    <filter name="group_match" string="Empate" context="{'group_by': 'match'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="hr_field_clock_user_action_match" model="ir.actions.server">
+        <field name="name">Volver a empatar</field>
+        <field name="model_id" ref="model_hr_field_clock_user"/>
+        <field name="binding_model_id" ref="model_hr_field_clock_user"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">records.action_auto_match()</field>
+    </record>
+
+    <record id="hr_field_clock_user_action" model="ir.actions.act_window">
+        <field name="name">Usuarios de los checadores</field>
+        <field name="res_model">hr.field.clock.user</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aún no se lee ningún checador</p>
+            <p>Abre el checador y toca <b>Leer usuarios del checador</b>. También puedes importar un Excel con el
+               número y el nombre de cada usuario del checador.</p>
         </field>
     </record>
 

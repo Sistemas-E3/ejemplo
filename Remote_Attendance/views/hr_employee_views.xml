@@ -6,7 +6,7 @@
         <field name="inherit_id" ref="hr.view_employee_form"/>
         <field name="arch" type="xml">
             <xpath expr="//page[@name='hr_settings']" position="after">
-                <page name="field_attendance" string="Campo" groups="Remote_Attendance.group_field_operations">
+                <page name="field_attendance" string="Asistencias" groups="Remote_Attendance.group_field_operations">
                     <group>
                         <group string="Enlace propio (solo supervisores y oficina)">
                             <field name="field_role"/>

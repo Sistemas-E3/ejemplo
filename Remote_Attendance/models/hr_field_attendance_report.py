@@ -240,7 +240,8 @@ class HrFieldAttendanceReport(models.AbstractModel):
             'codes': CODES,
             'lunch_codes': LUNCH_CODES,
             'companies': [{'id': c.id, 'name': c.name} for c in self.env.user.company_ids],
-            'departments': [{'id': d.id, 'name': d.complete_name} for d in self.env['hr.department'].sudo().search(
+            'departments': [{'id': d.id, 'name': d.complete_name, 'company_id': d.company_id.id,
+                             'company': d.company_id.name or ''} for d in self.env['hr.department'].sudo().search(
                 [('company_id', 'in', self.env.user.company_ids.ids + [False])], order='complete_name')],
             'supervisors': [{'id': e.id, 'name': e.name} for e in self.env['hr.employee'].sudo().search(
                 [('field_role', '=', 'supervisor'), ('company_id', 'in', self.env.user.company_ids.ids)], order='name')],
@@ -309,9 +310,74 @@ class HrFieldAttendanceReport(models.AbstractModel):
         detail.set_column(4, 7, 14)
         detail.set_column(8, 10, 9)
         detail.freeze_panes(1, 3)
+
+        self._excel_daily_sheet(book, days, rows)
         book.close()
         return output.getvalue(), f"Asistencia {days[0]:%Y-%m-%d} al {days[-1]:%Y-%m-%d}.xlsx"
 
+
+    @api.model
+    def _excel_daily_sheet(self, book, days, rows):
+        """Daily sheet as the one people fill by hand: folio, name and, under each date, entrance, lunch exit,
+        lunch return and exit. Late entrances in red, long or unfinished lunches in orange."""
+        sheet = book.add_worksheet("Horarios")
+        base = {'border': 1, 'align': 'center', 'valign': 'vcenter'}
+        fmt = lambda **kw: book.add_format(dict(base, **kw))
+        head = fmt(bold=True, bg_color='#D9E1F2', text_wrap=True)
+        date_head = fmt(bold=True, bg_color='#BDD7EE', num_format='@')
+        folio = fmt()
+        name = fmt(align='left')
+        on_time = fmt(bg_color='#E2EFDA')
+        late = fmt(bg_color='#FCE4E4', font_color='#C00000', bold=True)
+        lunch = fmt()
+        lunch_late = fmt(bg_color='#FFF2CC', font_color='#C65911', bold=True)
+        missing = fmt(font_color='#A6A6A6')
+        absence = {code: fmt(bg_color=color, font_color=font, bold=True) for code, color, font in (
+            ('F', '#FBEBEB', '#C00000'), ('V', '#E7F1FB', '#1565C0'),
+            ('P', '#EFEDFF', '#6A4FBF'), ('I', '#F9ECE7', '#AD1457'))}
+        sheet.write(0, 0, _("Horarios del %s al %s", days[0].strftime('%d/%m/%Y'), days[-1].strftime('%d/%m/%Y')),
+                    book.add_format({'bold': True, 'font_size': 13}))
+        sheet.write(1, 0, "Rojo = retardo · Naranja = tardó más en comer o no ha regresado · --:-- = sin marca")
+        sheet.merge_range(2, 0, 3, 0, "FOLIO", head)
+        sheet.merge_range(2, 1, 3, 1, "NOMBRE", head)
+        for i, d in enumerate(days):
+            col = 2 + i * 4
+            sheet.merge_range(2, col, 2, col + 3, f"{WEEKDAYS[d.weekday()]} {d.strftime('%d/%m/%Y')}", date_head)
+            sheet.write_row(3, col, ["ENTRADA", "SALIDA A COMER", "REGRESO DE COMER", "SALIDA"], head)
+        sheet.set_row(3, 30)
+        for r, row in enumerate(rows, start=4):
+            sheet.write_string(r, 0, row['key'] or '', folio)
+            sheet.write(r, 1, row['name'], name)
+            for i, cell in enumerate(row['cells']):
+                col = 2 + i * 4
+                code = cell['code']
+                if code in absence:
+                    sheet.merge_range(r, col, r, col + 3, CODES[code].upper(), absence[code])
+                elif not cell['in']:
+                    for c in range(col, col + 4):
+                        sheet.write_blank(r, c, None, folio)
+                else:
+                    sheet.write(r, col, self._ampm(cell['in']), late if code == 'R' else on_time)
+                    sheet.write(r, col + 1, self._ampm(cell['lunch_out']) or '--:--',
+                                lunch if cell['lunch_out'] else missing)
+                    if cell['lunch_in']:
+                        sheet.write(r, col + 2, self._ampm(cell['lunch_in']),
+                                    lunch_late if cell['lunch'] == 'TT' else lunch)
+                    elif cell['lunch_out']:
+                        sheet.write(r, col + 2, "Sin regreso", lunch_late)
+                    else:
+                        sheet.write(r, col + 2, '--:--', missing)
+                    sheet.write(r, col + 3, self._ampm(cell['out']) or '--:--', lunch if cell['out'] else missing)
+        sheet.set_column(0, 0, 8)
+        sheet.set_column(1, 1, 40)
+        sheet.set_column(2, 1 + len(days) * 4, 13)
+        sheet.freeze_panes(4, 2)
+        # Printable as it is: landscape, as wide as the page, headers on every page.
+        sheet.set_landscape()
+        sheet.set_paper(1)
+        sheet.fit_to_pages(1, 0)
+        sheet.repeat_rows(2, 3)
+        sheet.activate()
 
     @api.model
     def _ampm(self, hhmm):

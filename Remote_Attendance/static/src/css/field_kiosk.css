@@ -80,7 +80,6 @@ body {
 .fk-status { color: var(--fk-muted); }
 .fk-status.ok { color: var(--fk-success); font-weight: 600; }
 .fk-status.bad { color: var(--fk-error); font-weight: 600; }
-#enroll-box p { color: var(--fk-muted); }
 .fk-toast { position: fixed; left: 16px; right: 16px; bottom: 16px; padding: 14px 16px; border-radius: 12px; color: #fff; font-weight: 600; z-index: 20; }
 .fk-toast[hidden] { display: none; }
 .fk-toast-success { background: var(--fk-success); }
