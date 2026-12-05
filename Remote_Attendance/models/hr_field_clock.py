@@ -36,6 +36,10 @@ class HrFieldClock(models.Model):
              "este checador y sus marcajes cuentan; los demás quedan como ignorados.")
     last_seen = fields.Datetime("Última conexión", readonly=True)
     last_ip = fields.Char("Última IP", readonly=True)
+    allowed_ips = fields.Char(
+        "IP permitidas", tracking=True,
+        help="Opcional. Separadas por coma. Con IP, Odoo solo acepta a este checador desde esas direcciones "
+             "(útil cuando el checador sale a internet con IP fija). Vacío = desde cualquier dirección.")
     att_stamp = fields.Char(readonly=True, copy=False)
     log_ids = fields.One2many('hr.field.clock.log', 'clock_id', string="Registros")
     command_ids = fields.One2many('hr.field.clock.command', 'clock_id', string="Órdenes")
@@ -252,8 +256,16 @@ class HrFieldClock(models.Model):
             if self.sudo().search_count([('state', '=', 'pending')]) >= MAX_PENDING_CLOCKS:
                 return self.browse()
             clock = self.sudo().create({'name': _("Checador %s", serial), 'serial': serial})
+        if not clock._clock_ip_allowed(ip):
+            return self.browse()
         clock.write({'last_seen': fields.Datetime.now(), 'last_ip': (ip or '')[:64]})
         return clock
+
+    def _clock_ip_allowed(self, ip):
+        """The number of series travels in plain sight; with fixed IPs set, another address is refused."""
+        self.ensure_one()
+        allowed = {part.strip() for part in (self.allowed_ips or '').replace(';', ',').split(',') if part.strip()}
+        return not allowed or (ip or '').strip() in allowed
 
     def _clock_to_utc(self, text):
         self.ensure_one()

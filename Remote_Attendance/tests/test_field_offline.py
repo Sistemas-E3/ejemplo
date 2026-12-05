@@ -169,6 +169,25 @@ class TestFieldOffline(TransactionCase):
         attendance = self.env['hr.attendance'].search([('employee_id', '=', staff.id)])
         self.assertEqual((attendance.check_in, attendance.check_out), (utc(9, 0), utc(18, 0)))
 
+    def test_bad_punch_does_not_block_the_rest(self):
+        # A broken face (wrong size, or not numbers) is answered as an error and the next punches go in.
+        with freeze_time(utc(8)):
+            results = self._sync([
+                self._punch('bad-1', utc(7, 0), descriptor=[1.0, 2.0]),
+                self._punch('bad-2', utc(7, 1), descriptor=[float('nan')] * 128),
+                self._punch('ok-1', utc(7, 2), project_id=self.project_a.id, kind='in'),
+            ])
+        self.assertEqual([r['state'] for r in results], ['error', 'error', 'done'])
+        self.assertEqual(len(self._attendances()), 1)
+
+    def test_impossible_gps_counts_as_without_gps(self):
+        with freeze_time(utc(8)):
+            self._sync([self._punch('gps-1', utc(7, 0), project_id=self.project_a.id, kind='in',
+                                    latitude=999, longitude='x')])
+        attendance = self._attendances()
+        self.assertEqual(attendance.field_state, 'review')
+        self.assertIn("Sin ubicación GPS", attendance.field_review_reason)
+
 
 @tagged('post_install', '-at_install')
 class TestFieldOfflineRoutes(HttpCase):

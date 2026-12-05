@@ -65,6 +65,7 @@
                         <group>
                             <field name="last_seen"/>
                             <field name="last_ip"/>
+                            <field name="allowed_ips" placeholder="Cualquiera"/>
                             <field name="error_count"/>
                             <field name="pending_command_count"/>
                         </group>

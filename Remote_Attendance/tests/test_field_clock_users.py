@@ -150,3 +150,15 @@ class TestFieldClockUsersHttp(HttpCase):
         self.assertEqual(response.text, "user=1")
         self.assertEqual(sorted(clock.user_ids.mapped('pin')), ['7', '8'])
         self.assertTrue(clock.user_ids.filtered(lambda u: u.pin == '7').employee_id)
+
+
+@tagged('post_install', '-at_install')
+class TestFieldClockIp(TransactionCase):
+
+    def test_allowed_ips(self):
+        Clock = self.env['hr.field.clock']
+        clock = Clock._clock_seen('CQZ7231560097', '10.0.0.5')
+        clock.write({'state': 'approved', 'allowed_ips': '201.1.1.1, 201.1.1.2'})
+        self.assertFalse(Clock._clock_seen('CQZ7231560097', '10.0.0.5'))
+        self.assertEqual(Clock._clock_seen('CQZ7231560097', '201.1.1.2'), clock)
+        self.assertEqual(clock.last_ip, '201.1.1.2')

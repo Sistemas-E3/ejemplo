@@ -1,4 +1,5 @@
 import json
+import math
 
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
@@ -12,7 +13,10 @@ def parse_descriptor(value):
         value = json.loads(value)
     if not isinstance(value, (list, tuple)) or len(value) != DESCRIPTOR_SIZE:
         raise ValueError("Invalid face descriptor")
-    return [float(v) for v in value]
+    vector = [float(v) for v in value]
+    if not all(math.isfinite(v) for v in vector):
+        raise ValueError("Invalid face descriptor")
+    return vector
 
 
 def descriptor_distance(a, b):

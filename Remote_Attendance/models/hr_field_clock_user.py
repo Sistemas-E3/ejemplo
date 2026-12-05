@@ -1,7 +1,7 @@
 import re
 import unicodedata
 
-from odoo import _, api, fields, models
+from odoo import api, fields, models
 
 USER_QUERY = "DATA QUERY USERINFO"
 # Firmware with PUSH 3.x does not know the old order; it is asked again with this one.
