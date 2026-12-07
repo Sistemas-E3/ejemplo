@@ -19,6 +19,7 @@
                 <link rel="apple-touch-icon" href="/Remote_Attendance/static/src/img/icon-192.png"/>
                 <meta name="apple-mobile-web-app-capable" content="yes"/>
                 <script t-attf-src="/Remote_Attendance/static/src/js/field_offline.js?v=#{asset_version or ''}" defer="defer"></script>
+                <script t-if="role == 'office'" t-attf-src="/Remote_Attendance/static/lib/jsqr/jsQR.js?v=#{asset_version or ''}" defer="defer"></script>
                 <script t-attf-src="/Remote_Attendance/static/src/js/field_kiosk.js?v=#{asset_version or ''}" defer="defer"></script>
             </head>
             <body>

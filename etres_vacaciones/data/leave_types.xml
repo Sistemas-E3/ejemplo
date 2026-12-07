@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Recursos Humanos captura y aprueba; los empleados no piden desde Odoo. -->
+        <record id="leave_type_vacaciones" model="hr.leave.type">
+            <field name="name">Vacaciones</field>
+            <field name="sequence">1</field>
+            <field name="requires_allocation">True</field>
+            <field name="employee_requests">False</field>
+            <field name="leave_validation_type">hr</field>
+            <field name="allocation_validation_type">hr</field>
+            <field name="request_unit">day</field>
+            <field name="attendance_code">V</field>
+            <field name="lft_vacation">True</field>
+            <field name="color">2</field>
+            <field name="company_id" eval="False"/>
+            <field name="responsible_ids" eval="[(4, ref('base.user_admin'))]"/>
+        </record>
+
+        <record id="leave_type_incapacidad" model="hr.leave.type">
+            <field name="name">Incapacidad</field>
+            <field name="sequence">2</field>
+            <field name="requires_allocation">False</field>
+            <field name="leave_validation_type">hr</field>
+            <field name="request_unit">day</field>
+            <field name="support_document">True</field>
+            <field name="attendance_code">I</field>
+            <field name="lft_disability">True</field>
+            <field name="color">3</field>
+            <field name="company_id" eval="False"/>
+            <field name="responsible_ids" eval="[(4, ref('base.user_admin'))]"/>
+        </record>
+
+        <record id="leave_type_permiso_goce" model="hr.leave.type">
+            <field name="name">Permiso con goce de sueldo</field>
+            <field name="sequence">3</field>
+            <field name="requires_allocation">False</field>
+            <field name="leave_validation_type">hr</field>
+            <field name="request_unit">hour</field>
+            <field name="attendance_code">P</field>
+            <field name="color">4</field>
+            <field name="company_id" eval="False"/>
+            <field name="responsible_ids" eval="[(4, ref('base.user_admin'))]"/>
+        </record>
+
+        <record id="leave_type_permiso_sin_goce" model="hr.leave.type">
+            <field name="name">Permiso sin goce de sueldo</field>
+            <field name="sequence">4</field>
+            <field name="requires_allocation">False</field>
+            <field name="leave_validation_type">hr</field>
+            <field name="request_unit">hour</field>
+            <field name="unpaid">True</field>
+            <field name="attendance_code">P</field>
+            <field name="color">5</field>
+            <field name="company_id" eval="False"/>
+            <field name="responsible_ids" eval="[(4, ref('base.user_admin'))]"/>
+        </record>
+    </data>
+</odoo>

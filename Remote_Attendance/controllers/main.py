@@ -120,7 +120,7 @@ class FieldAttendance(http.Controller):
             self._service()._punch, owner, device,
             descriptor=descriptor, employee_id=employee_id, pin=pin, project_id=project_id,
             latitude=latitude, longitude=longitude, photo=photo, change_project=bool(change_project),
-            kind=kind or None, badge=(str(badge).strip()[:32] or None) if badge else None,
+            kind=kind or None, badge=(str(badge).strip()[:200] or None) if badge else None,
             overtime=None if overtime is None else bool(overtime),
         )
 

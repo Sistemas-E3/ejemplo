@@ -98,8 +98,12 @@ class HrFieldAttendanceReport(models.AbstractModel):
             ('date_from', '<=', end), ('date_to', '>=', start),
         ])
         for leave in leaves:
-            name = plain(leave.holiday_status_id.name)
-            code = 'V' if 'vacac' in name else 'I' if 'incap' in name else 'P'
+            leave_type = leave.holiday_status_id
+            # The "Vacaciones e incapacidades (LFT)" module says the letter of each type; otherwise, by its name.
+            code = leave_type.attendance_code if 'attendance_code' in leave_type._fields else False
+            if not code:
+                name = plain(leave_type.name)
+                code = 'V' if 'vacac' in name else 'I' if 'incap' in name else 'P'
             tz = pytz.timezone(leave.employee_id._field_tz() or 'UTC')
             first = pytz.utc.localize(leave.date_from).astimezone(tz).date()
             last = pytz.utc.localize(leave.date_to).astimezone(tz).date()
@@ -135,8 +139,8 @@ class HrFieldAttendanceReport(models.AbstractModel):
             workdays = self._workdays(employee)
             crew = employee._field_is_crew()
             # No absences before the person joined.
-            hired_on = (employee.first_contract_date if 'first_contract_date' in employee._fields else False) \
-                or employee.create_date.date()
+            hired_on = next((employee[name] for name in ('lft_hire_date', 'first_contract_date')
+                             if name in employee._fields and employee[name]), None) or employee.create_date.date()
             cells, totals = [], dict.fromkeys(('A', 'R', 'F', 'V', 'P', 'I'), 0)
             totals.update(hours=0.0, overtime=0.0)
             for day in days:
@@ -148,6 +152,9 @@ class HrFieldAttendanceReport(models.AbstractModel):
                     start = self._start_hour(employee, day.weekday(), schedule)
                     limit = datetime.combine(day, datetime.min.time()) + timedelta(hours=start, minutes=late_minutes)
                     cell['code'] = 'R' if first_in.replace(tzinfo=None) > limit else 'A'
+                    if cell['code'] == 'R' and (employee.id, day) in leaves:
+                        # Approved permission that day (for example, to arrive later): not a late arrival.
+                        cell['code'] = 'A'
                     cell['in'] = first_in.strftime('%H:%M')
                     cell.update(self._four_marks(marks, tz, schedule))
                     regular = sum(marks.mapped('field_regular_hours'))

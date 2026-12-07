@@ -609,7 +609,7 @@
     }
 
     // ------------------------------------------------------------------
-    // Kiosco de oficina: reconoce solo, sin tocar la pantalla, y acepta tarjeta
+    // Kiosco de oficina: reconoce solo, sin tocar la pantalla, y acepta tarjeta o QR
     // ------------------------------------------------------------------
 
     let officePauseUntil = 0;
@@ -651,7 +651,14 @@
             if (!busy && !enrolling && Date.now() >= officePauseUntil) {
                 busy = true;
                 try {
-                    const descriptor = await detect($("video"), 1);
+                    const qr = isOffice ? readQr() : null;
+                    if (qr) {
+                        // Only people with "Checar con QR" enabled are accepted; the photo is the proof.
+                        $("camera-hint").textContent = "Leyendo QR…";
+                        pending = { device_key: deviceKey, badge: qr, photo: snapshot($("video"), $("canvas")) };
+                        await send();
+                    }
+                    const descriptor = qr ? null : await detect($("video"), 1);
                     if (descriptor) {
                         $("camera-hint").textContent = "Reconociendo…";
                         pending = { device_key: deviceKey, descriptor: descriptor, photo: snapshot($("video"), $("canvas")) };
@@ -671,6 +678,36 @@
             setTimeout(tick, 400);
         };
         tick();
+    }
+
+    // QR of the badge (or the printed attendance QR) shown to the tablet camera.
+    let qrCanvas = null;
+    let lastQr = { text: "", at: 0 };
+    function readQr() {
+        const video = $("video");
+        if (typeof jsQR !== "function" || !video.videoWidth) {
+            return null;
+        }
+        const scale = Math.min(1, 640 / video.videoWidth);
+        const width = Math.round(video.videoWidth * scale);
+        const height = Math.round(video.videoHeight * scale);
+        qrCanvas = qrCanvas || document.createElement("canvas");
+        qrCanvas.width = width;
+        qrCanvas.height = height;
+        const context = qrCanvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(video, 0, 0, width, height);
+        const code = jsQR(context.getImageData(0, 0, width, height).data, width, height, { inversionAttempts: "dontInvert" });
+        const text = code && code.data ? code.data.trim() : "";
+        if (!text) {
+            return null;
+        }
+        // The same QR stays in front of the camera for a few seconds: send it once.
+        const now = Date.now();
+        if (text === lastQr.text && now - lastQr.at < 15000) {
+            return null;
+        }
+        lastQr = { text: text, at: now };
+        return text;
     }
 
     function listenBadge() {

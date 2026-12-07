@@ -1,3 +1,4 @@
+import base64
 import re
 import secrets
 from datetime import timedelta
@@ -10,6 +11,10 @@ from odoo.exceptions import UserError
 OPS_GROUP = 'Remote_Attendance.group_field_operations'
 PIN_MAX_FAILURES = 5
 PIN_LOCK_MINUTES = 15
+# QR of the module itself, used when the "QR para vigencia de gafetes" module is not installed.
+# Hexadecimal only: a USB QR reader types it the same with any keyboard layout.
+QR_PREFIX = 'ASIST'
+BADGE_URL = re.compile(r'/gafete/([A-Za-z0-9_-]{8,})')
 
 
 def compact_key(text):
@@ -79,7 +84,75 @@ class HrEmployee(models.Model):
     field_pin_failures = fields.Integer(groups=OPS_GROUP, copy=False)
     field_pin_locked_until = fields.Datetime("PIN bloqueado hasta", groups=OPS_GROUP, copy=False)
 
+    field_qr_enabled = fields.Boolean(
+        "Checar con QR", groups=OPS_GROUP, tracking=True, copy=False,
+        help="La persona checa en la tablet de oficina mostrando su QR (el de su gafete digital, o el que se "
+             "imprime aquí). Solo el Administrador de asistencias lo activa. La tablet guarda su foto en cada "
+             "marcaje como prueba.")
+    field_qr_token = fields.Char(groups=OPS_GROUP, copy=False, readonly=True, index='btree_not_null')
+    field_qr_value = fields.Char("Contenido del QR", compute='_compute_field_qr', groups=OPS_GROUP)
+    field_qr_image = fields.Binary("QR para checar", compute='_compute_field_qr', groups=OPS_GROUP)
+    field_qr_from_badge = fields.Boolean(compute='_compute_field_qr', groups=OPS_GROUP)
+
     _field_token_unique = models.Constraint('UNIQUE(field_token)', "La clave del enlace debe ser única.")
+    _field_qr_token_unique = models.Constraint('UNIQUE(field_qr_token)', "El QR de asistencia debe ser único.")
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        employees = super().create(vals_list)
+        employees.filtered(lambda e: e.sudo().field_qr_enabled)._field_ensure_qr()
+        return employees
+
+    def write(self, vals):
+        result = super().write(vals)
+        if vals.get('field_qr_enabled'):
+            self._field_ensure_qr()
+        return result
+
+    def _field_uses_badge_qr(self):
+        """True when the "QR para vigencia de gafetes" module is installed: its badge QR is also the attendance QR."""
+        return 'badge_token' in self._fields
+
+    def _field_ensure_qr(self):
+        for employee in self.sudo():
+            if employee._field_uses_badge_qr():
+                if not employee.badge_token:
+                    employee.badge_token = employee._new_badge_token()
+            elif not employee.field_qr_token:
+                employee.field_qr_token = secrets.token_hex(12)
+
+    def _field_qr_payload(self):
+        """Text inside the attendance QR: the badge link, or ASIST + the module's own code."""
+        self.ensure_one()
+        employee = self.sudo()
+        if employee._field_uses_badge_qr():
+            return employee.badge_token and f"{employee.get_base_url()}/gafete/{employee.badge_token}"
+        return employee.field_qr_token and QR_PREFIX + employee.field_qr_token
+
+    @api.depends('field_qr_enabled', 'field_qr_token')
+    def _compute_field_qr(self):
+        uses_badge = self._field_uses_badge_qr()
+        for employee in self:
+            value = employee.field_qr_enabled and employee._field_qr_payload()
+            employee.field_qr_value = value or False
+            employee.field_qr_from_badge = uses_badge
+            employee.field_qr_image = value and base64.b64encode(self.env['ir.actions.report'].barcode(
+                'QR', value, width=600, height=600, humanreadable=0, quiet=1, barLevel='M'))
+
+    @api.model
+    def _field_qr_lookup(self, text):
+        """(is a QR, employee) for the text read from a QR. Not a QR: it is a card number."""
+        text = (text or '').strip()
+        Employee = self.sudo()
+        match = BADGE_URL.search(text)
+        if match:
+            if not self._field_uses_badge_qr():
+                return True, self.browse()
+            return True, Employee.search([('badge_token', '=', match.group(1))], limit=1)
+        if len(text) > len(QR_PREFIX) and text[:len(QR_PREFIX)].upper() == QR_PREFIX:
+            token = text[len(QR_PREFIX):].lower()
+            return True, Employee.search([('field_qr_token', '=', token)], limit=1)
+        return False, self.browse()
 
     @api.depends('field_role', 'field_auto_mark')
     def _compute_field_link(self):
@@ -128,6 +201,20 @@ class HrEmployee(models.Model):
                 raise UserError(_("Elige primero el tipo de enlace de %s.", employee.name))
             employee.sudo().field_device_ids.filtered(lambda d: d.state != 'revoked').action_revoke()
             employee.field_token = secrets.token_urlsafe(24)
+
+    def action_field_regenerate_qr(self):
+        """New attendance QR: the printed one (and the badge, when it is the same QR) stops working."""
+        for employee in self.sudo():
+            if employee._field_uses_badge_qr():
+                employee.action_regenerate_badge_token()
+            else:
+                employee.field_qr_token = secrets.token_hex(12)
+
+    def action_field_print_qr(self):
+        employees = self.filtered(lambda e: e.sudo().field_qr_enabled)
+        if not employees:
+            raise UserError(_("Activa primero \"Checar con QR\"."))
+        return self.env.ref('Remote_Attendance.action_report_field_qr').report_action(employees)
 
     def action_field_unlock_pin(self):
         self.write({'field_pin_failures': 0, 'field_pin_locked_until': False})

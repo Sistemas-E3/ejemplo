@@ -8,3 +8,5 @@ from . import test_field_offline
 from . import test_field_mixed
 from . import test_field_unified
 from . import test_field_clock_faces
+from . import test_field_qr
+from . import test_field_leaves

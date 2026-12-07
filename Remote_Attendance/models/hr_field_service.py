@@ -149,12 +149,21 @@ class HrFieldService(models.AbstractModel):
 
     @api.model
     def _identify(self, owner, descriptor=None, badge=None):
-        """Return (employee, face_distance, review_reasons): by face, or by card at the office tablet."""
+        """Return (employee, face_distance, review_reasons): by face, or by card or QR at the office tablet."""
         candidates = owner._field_candidates()
         if badge and owner.field_role != 'office':
             # Only the office tablet has a card reader; elsewhere a typed number would mark anybody without a face.
             return self.env['hr.employee'], None, [_("Este enlace no acepta tarjeta: marca con el rostro.")]
         if badge:
+            is_qr, employee = self.env['hr.employee']._field_qr_lookup(badge)
+            if is_qr:
+                employee = employee & candidates
+                if not employee:
+                    return self.env['hr.employee'], None, [_("QR no válido. Pide uno nuevo a Recursos Humanos.")]
+                if not employee.field_qr_enabled:
+                    return self.env['hr.employee'], None, [
+                        _("%s no tiene habilitado checar con QR: marca con el rostro.", employee.name)]
+                return employee, None, []
             employee = self.env['hr.employee']._field_by_key(badge) & candidates
             if not employee:
                 return self.env['hr.employee'], None, [_("Tarjeta no registrada: %s", badge)]

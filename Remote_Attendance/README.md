@@ -39,6 +39,21 @@ Todos los empleados activos aparecen en el reporte y pueden marcar. En la ficha 
 
 En *Asistencias › Personal › Personal registrado* se editan varios empleados a la vez.
 
+## Checar con QR
+
+Para quien no puede o no quiere usar el rostro (por ejemplo, Dulce y Carmen). Solo el **Administrador de asistencias**
+lo habilita.
+
+1. Ficha del empleado › pestaña **Campo** › **Checar con QR**.
+2. Aparece su QR. Si está instalado *QR para vigencia de gafetes*, es **el mismo QR de su gafete digital**: checa
+   con el gafete. Si no, **Imprimir QR** saca una tarjeta con foto, nombre y QR.
+3. En la **tablet de oficina** muestra el QR a la cámara (o lo pasa por un lector de QR USB). La tablet guarda su
+   foto en cada marcaje como prueba.
+4. Un QR de alguien sin la casilla activada se rechaza. **Generar QR nuevo** invalida el anterior (y el gafete, si es
+   el mismo QR).
+
+Solo la tablet de oficina acepta QR; el teléfono del supervisor y los enlaces personales siguen siendo con rostro.
+
 ## Checadores ZKTeco (ADMS)
 
 *Asistencias › Equipos › Checadores*.
@@ -71,6 +86,10 @@ En *Asistencias › Personal › Personal registrado* se editan varios empleados
 Quedan **en revisión** (*Asistencias › Marcajes › Por revisar*): regresos de comer tarde, salidas antes de tiempo y días sin salida (se cierran al día siguiente para que RH capture la hora).
 
 ## Reporte de asistencia
+
+Las **vacaciones, permisos e incapacidades aprobados** en la app Ausencias aparecen solos (V, P, I) en lugar de falta.
+Si alguien llegó tarde pero tenía un permiso aprobado ese día, no cuenta como retardo. Con el módulo
+*Vacaciones e incapacidades (LFT)* la letra sale del tipo de ausencia; sin él, se deduce del nombre.
 
 *Asistencias › Reporte de asistencia*: entradas, retardos, faltas, vacaciones, permisos e incapacidades por día,
 filtrable por **empresa**, **departamento** (los del módulo Empleados), **supervisor** y búsqueda por nombre,

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hr_employee_view_form_lft" model="ir.ui.view">
+        <field name="name">hr.employee.form.lft.vacations</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='hr_settings']" position="after">
+                <page name="lft_vacations" string="Vacaciones" groups="hr.group_hr_user">
+                    <group>
+                        <group string="Antigüedad">
+                            <field name="lft_hire_date"/>
+                            <field name="lft_years" invisible="not lft_hire_date"/>
+                            <field name="lft_law_days" invisible="not lft_hire_date"/>
+                            <field name="lft_next_anniversary" invisible="not lft_hire_date"/>
+                        </group>
+                        <group string="Vacaciones del periodo">
+                            <field name="lft_allocation_id" invisible="not lft_allocation_id"/>
+                            <field name="lft_days_taken" invisible="not lft_allocation_id"/>
+                            <field name="lft_days_remaining" invisible="not lft_allocation_id"/>
+                            <field name="lft_period_end" invisible="not lft_allocation_id"/>
+                            <div colspan="2" class="text-muted" invisible="lft_allocation_id or not lft_hire_date">
+                                Sin vacaciones asignadas en este momento (todavía no cumple el año, o falta calcularlas).
+                            </div>
+                            <div colspan="2">
+                                <button name="action_lft_compute_vacations" type="object" class="btn-primary"
+                                        string="Calcular vacaciones" icon="fa-calculator"
+                                        invisible="not lft_hire_date or lft_allocation_id"
+                                        groups="hr_holidays.group_hr_holidays_user"/>
+                                <button name="action_lft_open_allocations" type="object" class="btn-link"
+                                        string="Ver periodos y ajustar días" icon="fa-list"
+                                        invisible="not lft_hire_date"
+                                        groups="hr_holidays.group_hr_holidays_user"/>
+                            </div>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="hr_employee_view_list_lft" model="ir.ui.view">
+        <field name="name">hr.employee.list.lft.vacations</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="lft_hire_date" optional="hide" groups="hr.group_hr_user"/>
+                <field name="lft_days_remaining" string="Vacaciones restantes" optional="hide" groups="hr.group_hr_user"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="cron_lft_allocations" model="ir.cron">
+        <field name="name">Vacaciones por ley: asignar días en cada aniversario</field>
+        <field name="model_id" ref="hr.model_hr_employee"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_lft_allocations()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+
+    <record id="action_lft_compute_vacations" model="ir.actions.server">
+        <field name="name">Calcular vacaciones por ley</field>
+        <field name="model_id" ref="hr.model_hr_employee"/>
+        <field name="binding_model_id" ref="hr.model_hr_employee"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="group_ids" eval="[(4, ref('hr_holidays.group_hr_holidays_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_lft_compute_vacations()</field>
+    </record>
+</odoo>
