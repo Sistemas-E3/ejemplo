@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Lista de proveedores (también la de la pestaña Compra del producto) -->
+    <record id="product_supplierinfo_tree_view_etres_tax" model="ir.ui.view">
+        <field name="name">product.supplierinfo.list.etres.tax</field>
+        <field name="model">product.supplierinfo</field>
+        <field name="inherit_id" ref="product.product_supplierinfo_tree_view"/>
+        <field name="arch" type="xml">
+            <field name="discount" position="after">
+                <field name="etres_tax_ids" widget="many2many_tags" optional="show" options="{'no_create': True}"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="product_supplierinfo_form_view_etres_tax" model="ir.ui.view">
+        <field name="name">product.supplierinfo.form.etres.tax</field>
+        <field name="model">product.supplierinfo</field>
+        <field name="inherit_id" ref="product.product_supplierinfo_form_view"/>
+        <field name="arch" type="xml">
+            <field name="discount" position="after">
+                <field name="etres_tax_ids" widget="many2many_tags" options="{'no_create': True}"/>
+            </field>
+        </field>
+    </record>
+</odoo>
