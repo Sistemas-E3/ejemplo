@@ -2,6 +2,7 @@ from datetime import date
 
 from freezegun import freeze_time
 
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
 from odoo.addons.etres_vacaciones.models.lft import lft_vacation_days
@@ -76,3 +77,28 @@ class TestLft(TransactionCase):
         leap._lft_create_period_allocation()
         allocation = self._allocations(leap)
         self.assertEqual((allocation.date_from, allocation.number_of_days), (date(2026, 2, 28), 14))
+
+    @freeze_time('2026-12-07')
+    def test_officer_adjusts_and_limits(self):
+        self.env['hr.employee']._cron_lft_allocations()
+        allocation = self._allocations(self.employee)
+        officer = new_test_user(self.env, 'rh_oficial', groups='hr_holidays.group_hr_holidays_user,hr.group_hr_user')
+        allocation.with_user(officer).write({'lft_taken_before': 2})
+        self.assertEqual(allocation.number_of_days, 20)
+        with self.assertRaises(ValidationError):
+            allocation.with_user(officer).write({'lft_taken_before': 30})
+        with self.assertRaises(ValidationError):
+            allocation.with_user(officer).write({'lft_taken_before': -1})
+
+    def test_imss_data_is_hr_only(self):
+        leave = self.env['hr.leave'].create({
+            'employee_id': self.employee.id, 'holiday_status_id': self.env.ref('etres_vacaciones.leave_type_incapacidad').id,
+            'request_date_from': date(2026, 12, 8), 'request_date_to': date(2026, 12, 8), 'lft_imss_folio': 'X1'})
+        basic = new_test_user(self.env, 'empleado_basico', groups='base.group_user')
+        with self.assertRaises(AccessError):
+            leave.with_user(basic).read(['lft_imss_folio'])
+
+    def test_button_needs_time_off_officer(self):
+        basic = new_test_user(self.env, 'empleado_basico2', groups='base.group_user,hr.group_hr_user')
+        with self.assertRaises(Exception):
+            self.employee.with_user(basic).action_lft_compute_vacations()

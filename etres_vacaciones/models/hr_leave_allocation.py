@@ -1,4 +1,5 @@
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
 
 class HrLeaveAllocation(models.Model):
@@ -15,6 +16,14 @@ class HrLeaveAllocation(models.Model):
         help="Días de este periodo que la persona ya tomó antes de usar el sistema. "
         "Se restan de los días por ley.",
     )
+
+    @api.constrains("lft_taken_before", "lft_law_days")
+    def _check_lft_taken_before(self):
+        for allocation in self.filtered("lft_period_start"):
+            if not 0 <= allocation.lft_taken_before <= allocation.lft_law_days:
+                raise ValidationError(_(
+                    "Los días ya tomados deben estar entre 0 y %s (los días por ley de ese periodo).",
+                    allocation.lft_law_days))
 
     @api.onchange("lft_taken_before")
     def _onchange_lft_taken_before(self):

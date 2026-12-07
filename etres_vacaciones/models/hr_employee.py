@@ -1,9 +1,13 @@
+import logging
+
 from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 from .lft import lft_vacation_days
+
+_logger = logging.getLogger(__name__)
 
 
 class HrEmployee(models.Model):
@@ -48,7 +52,6 @@ class HrEmployee(models.Model):
         return self.lft_hire_date + relativedelta(years=years)
 
     @api.depends("lft_hire_date")
-    @api.depends_context("uid")
     def _compute_lft(self):
         today = self._lft_today()
         Allocation = self.env["hr.leave.allocation"].sudo()
@@ -125,7 +128,7 @@ class HrEmployee(models.Model):
                 with self.env.cr.savepoint():
                     employee._lft_create_period_allocation(today)
             except Exception:  # noqa: BLE001 - un empleado con datos malos no detiene a los demás
-                continue
+                _logger.exception("Vacaciones por ley: no se pudo asignar a %s (id %s)", employee.name, employee.id)
 
     def action_lft_compute_vacations(self):
         """Botón: asigna las vacaciones del periodo actual a los empleados seleccionados."""

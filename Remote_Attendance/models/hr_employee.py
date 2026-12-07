@@ -6,7 +6,7 @@ from datetime import timedelta
 import pytz
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 OPS_GROUP = 'Remote_Attendance.group_field_operations'
 PIN_MAX_FAILURES = 5
@@ -166,8 +166,13 @@ class HrEmployee(models.Model):
             employee.sudo().field_device_ids.filtered(lambda d: d.state != 'revoked').action_revoke()
             employee.field_token = secrets.token_urlsafe(24)
 
+    def _field_check_qr_admin(self):
+        if not self.env.user.has_group(OPS_GROUP):
+            raise AccessError(_("Solo el Administrador de asistencias maneja los QR para checar."))
+
     def action_field_regenerate_qr(self):
         """New attendance QR: the printed one (and the badge, when it is the same QR) stops working."""
+        self._field_check_qr_admin()
         for employee in self.sudo():
             if employee._field_uses_badge_qr():
                 employee.action_regenerate_badge_token()
@@ -175,7 +180,8 @@ class HrEmployee(models.Model):
                 employee.field_qr_token = secrets.token_hex(12)
 
     def action_field_print_qr(self):
-        employees = self.filtered(lambda e: e.sudo().field_qr_enabled)
+        self._field_check_qr_admin()
+        employees = self.filtered('field_qr_enabled')
         if not employees:
             raise UserError(_("Activa primero \"Checar con QR\"."))
         return self.env.ref('Remote_Attendance.action_report_field_qr').report_action(employees)

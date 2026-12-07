@@ -1,7 +1,11 @@
 {
     "name": "QR para vigencia de gafetes",
     "summary": "QR en el gafete que valida en línea si el empleado sigue activo",
-    "version": "19.0.1.0.0",
+    "description": """
+QR en el gafete que abre una página pública con foto, nombre, puesto y VIGENTE / NO VIGENTE.
+Instrucciones de instalación en README.txt.
+""",
+    "version": "19.0.1.0.1",
     "category": "Human Resources",
     "author": "Constructora Etres",
     "license": "LGPL-3",

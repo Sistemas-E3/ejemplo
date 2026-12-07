@@ -1,7 +1,7 @@
 from freezegun import freeze_time
 
-from odoo.exceptions import UserError
-from odoo.tests import TransactionCase, tagged
+from odoo.exceptions import AccessError, UserError
+from odoo.tests import TransactionCase, new_test_user, tagged
 
 TZ = 'Europe/Brussels'
 
@@ -73,3 +73,12 @@ class TestFieldQr(TransactionCase):
         pdf, _kind = self.env['ir.actions.report']._render_qweb_html(
             'Remote_Attendance.report_field_qr', self.dulce.ids)
         self.assertIn(b'Dulce QR', pdf)
+
+    def test_only_attendance_admin_manages_qr(self):
+        hr_user = new_test_user(self.env, 'rh_sin_asistencias', groups='hr.group_hr_user')
+        old = self.dulce._field_qr_payload()
+        with self.assertRaises(AccessError):
+            self.dulce.with_user(hr_user).action_field_regenerate_qr()
+        with self.assertRaises(AccessError):
+            self.dulce.with_user(hr_user).action_field_print_qr()
+        self.assertEqual(self.dulce._field_qr_payload(), old)
