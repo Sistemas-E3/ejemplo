@@ -189,6 +189,27 @@ Otra forma de reportar, además de WhatsApp (las dos conviven y se suman):
 
 Para actividades internas (curso, taller) Operaciones debe asignarle también ese proyecto al supervisor.
 
+## Checar con QR
+
+Para quien no puede o no quiere usar el rostro (por ejemplo, Dulce y Carmen). Solo el **Administrador de asistencias**
+lo habilita.
+
+1. Ficha del empleado › pestaña **Campo** › **Checar con QR**.
+2. Aparece su QR. Si está instalado *QR para vigencia de gafetes*, es **el mismo QR de su gafete digital**: checa
+   con el gafete. Si no, **Imprimir QR** saca una tarjeta con foto, nombre y QR.
+3. En la **tablet de oficina** muestra el QR a la cámara (o lo pasa por un lector de QR USB). La tablet guarda su
+   foto en cada marcaje como prueba.
+4. Un QR de alguien sin la casilla activada se rechaza. **Generar QR nuevo** invalida el anterior (y el gafete, si es
+   el mismo QR).
+
+Solo la tablet de oficina acepta QR; el teléfono del supervisor y los enlaces personales siguen siendo con rostro.
+
+## Vacaciones, permisos e incapacidades en la asistencia
+
+Las ausencias **aprobadas** en la app Ausencias aparecen solas en el reporte de asistencia (V, P, I) en lugar de falta.
+Si alguien llegó tarde pero tenía un permiso aprobado ese día, no cuenta como retardo. Con el módulo
+*Vacaciones e incapacidades (LFT)* la letra sale del tipo de ausencia; sin él, se deduce del nombre.
+
 ## Seguridad
 
 - Enlace personal con token secreto; **Generar enlace nuevo** invalida el anterior y revoca sus teléfonos.

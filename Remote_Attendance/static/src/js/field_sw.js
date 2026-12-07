@@ -5,7 +5,7 @@
  * them when the signal is back. */
 "use strict";
 
-const VERSION = "field-v2";
+const VERSION = "field-v3";
 const STATIC = "/Remote_Attendance/static/";
 const PRECACHE = [
     STATIC + "src/css/field_kiosk.css",
@@ -13,6 +13,7 @@ const PRECACHE = [
     STATIC + "src/js/field_kiosk.js",
     STATIC + "src/js/field_offline.js",
     STATIC + "lib/face-api/face-api.js",
+    STATIC + "lib/jsqr/jsQR.js",
     STATIC + "lib/face-api/model/tiny_face_detector_model-weights_manifest.json",
     STATIC + "lib/face-api/model/tiny_face_detector_model.bin",
     STATIC + "lib/face-api/model/face_landmark_68_model-weights_manifest.json",

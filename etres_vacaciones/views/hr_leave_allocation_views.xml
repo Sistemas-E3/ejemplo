@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hr_leave_allocation_view_form_lft" model="ir.ui.view">
+        <field name="name">hr.leave.allocation.form.lft</field>
+        <field name="model">hr.leave.allocation</field>
+        <field name="inherit_id" ref="hr_holidays.hr_leave_allocation_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@id='full_group']" position="after">
+                <group string="Vacaciones por ley (LFT)" invisible="not lft_period_start">
+                    <group>
+                        <field name="lft_period_start"/>
+                        <field name="lft_years"/>
+                        <field name="lft_law_days"/>
+                    </group>
+                    <group>
+                        <field name="lft_taken_before"/>
+                        <field name="date_to" string="Vencen el" readonly="1"/>
+                        <div colspan="2" class="text-muted">
+                            Los días por ley menos los ya tomados quedan como días asignados.
+                            Para otra corrección, cambia directamente los días asignados.
+                        </div>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="hr_leave_allocation_view_list_lft" model="ir.ui.view">
+        <field name="name">hr.leave.allocation.list.lft</field>
+        <field name="model">hr.leave.allocation</field>
+        <field name="inherit_id" ref="hr_holidays.hr_leave_allocation_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="lft_period_start" optional="show"/>
+                <field name="lft_law_days" optional="show"/>
+                <field name="lft_taken_before" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
