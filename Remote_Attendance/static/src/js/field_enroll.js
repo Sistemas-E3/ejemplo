@@ -20,7 +20,9 @@
         try {
             const descriptor = await detect($("video"), 4);
             if (!descriptor) {
-                toast("No se detectó una cara. Acércate y busca buena luz.", "error");
+                toast(detect.lastIssue === "crowded"
+                    ? "Hay más de una cara en la foto: que solo esté el empleado frente a la cámara."
+                    : "No se detectó una cara. Acércate y busca buena luz.", "error");
                 return;
             }
             if (!firstPhoto) {

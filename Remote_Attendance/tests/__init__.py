@@ -8,3 +8,4 @@ from . import test_attendance_report
 from . import test_field_offline
 from . import test_field_mixed
 from . import test_field_clock_users
+from . import test_field_face_match

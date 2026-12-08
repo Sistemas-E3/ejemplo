@@ -15,7 +15,7 @@ y convertido automáticamente en sus horas.
 3. **Trabajador** (sin usuario de Odoo): cuando el supervisor no está, marca desde su propio teléfono con su enlace;
    solo se reconoce su rostro y solo puede usar los proyectos activos de su supervisor.
 4. Cada marcaje:
-   - identifica a la persona comparando su huella facial en el servidor (umbral `Remote_Attendance.face_threshold`, 0.5 por defecto);
+   - identifica a la persona comparando su huella facial en el servidor y solo acepta a la persona más cercana si está a menos de `Remote_Attendance.face_threshold` (0.45 por defecto) y claramente más cerca que la siguiente persona (`Remote_Attendance.face_margin`, 0.06); si dos personas quedan casi igual de cerca no marca a nadie. Un reconocimiento más lejano que `Remote_Attendance.face_review` (0.40) se marca pero va a revisión. El teléfono exige dos cuadros seguidos con la misma cara y rechaza cuando hay dos caras a la misma distancia;
    - si no la reconoce, permite marcar con PIN y queda **en revisión**;
    - si hay varios proyectos activos, sugiere el más cercano por GPS;
    - fuera del radio o sin GPS, queda **en revisión**;

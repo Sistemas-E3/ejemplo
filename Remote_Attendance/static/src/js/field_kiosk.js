@@ -596,7 +596,9 @@
                     askPin();
                 } else {
                     pending = null;
-                    toast("No te reconocí. Acércate a la cámara con buena luz e intenta de nuevo.", "error", 6000);
+                    toast(detect.lastIssue === "crowded"
+                        ? "Hay más de una persona frente a la cámara. Pasen de uno en uno."
+                        : "No te reconocí. Acércate a la cámara con buena luz e intenta de nuevo.", "error", 6000);
                 }
                 return;
             }
@@ -653,7 +655,10 @@
             if (!busy && Date.now() >= officePauseUntil && $("panel-pin").hidden) {
                 busy = true;
                 try {
-                    const descriptor = await detect($("video"), 1);
+                    const descriptor = await detect($("video"), 1, 2);
+                    if (!descriptor && detect.lastIssue === "crowded") {
+                        $("camera-hint").textContent = "Una persona a la vez frente a la cámara";
+                    }
                     if (descriptor) {
                         $("camera-hint").textContent = "Reconociendo…";
                         pending = { device_key: deviceKey, descriptor: descriptor, photo: snapshot($("video"), $("canvas")) };

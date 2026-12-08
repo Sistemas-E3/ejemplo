@@ -107,6 +107,44 @@ class HrEmployee(models.Model):
     def action_field_clear_faces(self):
         self.sudo().field_face_ids.unlink()
 
+    @api.model
+    def action_field_similar_faces(self):
+        """List the registered people whose faces the kiosk could confuse (closest pairs first)."""
+        from .hr_field_face import descriptor_distance, face_settings
+        settings = face_settings(self.env)
+        limit = settings['threshold'] + settings['margin']
+        faces = []
+        for face in self.env['hr.field.face'].sudo().search([('employee_id.active', '=', True)]):
+            try:
+                faces.append((face.employee_id, face._get_vector()))
+            except (ValueError, TypeError):
+                continue
+        pairs = {}
+        for index, (employee, vector) in enumerate(faces):
+            for other, other_vector in faces[index + 1:]:
+                if other == employee:
+                    continue
+                distance = descriptor_distance(vector, other_vector)
+                key = tuple(sorted((employee.id, other.id)))
+                if distance <= limit and (key not in pairs or distance < pairs[key][0]):
+                    pairs[key] = (distance, employee.name, other.name)
+        lines = ["%s y %s (%.2f)" % (a, b, d) for d, a, b in sorted(pairs.values())]
+        if lines:
+            message = _("El kiosco podría confundir a: %s. Revisa sus fotos en la ficha de cada uno "
+                        "(columna «Se parece a») y vuelve a registrar las que estén mal.", "; ".join(lines[:30]))
+        else:
+            message = _("No hay rostros registrados que se parezcan entre sí.")
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _("Rostros parecidos"),
+                'message': message,
+                'type': 'warning' if lines else 'success',
+                'sticky': bool(lines),
+            },
+        }
+
     # ------------------------------------------------------------------
     # Helpers used by the kiosk (called with sudo)
     # ------------------------------------------------------------------

@@ -8,9 +8,8 @@ import pytz
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from .hr_field_face import descriptor_distance, parse_descriptor
+from .hr_field_face import face_settings, parse_descriptor, rank_faces
 
-DEFAULT_FACE_THRESHOLD = 0.5
 MAX_PHOTO_BYTES = 600 * 1024
 PUNCH_KINDS = ('in', 'lunch_out', 'lunch_in', 'out')
 # On the office tablet a second scan within this time is ignored (people stay in front of the camera).
@@ -71,11 +70,7 @@ class HrFieldService(models.AbstractModel):
 
     @api.model
     def _face_threshold(self):
-        value = self.env['ir.config_parameter'].sudo().get_param('Remote_Attendance.face_threshold')
-        try:
-            return float(value) if value else DEFAULT_FACE_THRESHOLD
-        except ValueError:
-            return DEFAULT_FACE_THRESHOLD
+        return face_settings(self.env)['threshold']
 
     @api.model
     def _manual_enabled(self):
@@ -95,16 +90,24 @@ class HrFieldService(models.AbstractModel):
 
     @api.model
     def _match_face(self, descriptor, candidates):
-        """Return (employee, distance) of the closest reference face, or (empty, None)."""
+        """Return (employee, distance, reasons).
+
+        The closest person is chosen only when close enough (``face_threshold``) and clearly closer
+        than the next person (``face_margin``); otherwise nobody, with the reason. A match farther than
+        ``face_review`` carries a review reason so HR checks the photo."""
         vector = parse_descriptor(descriptor)
-        best, best_distance = self.env['hr.employee'], None
-        for face in candidates.sudo().field_face_ids:
-            distance = descriptor_distance(vector, face._get_vector())
-            if best_distance is None or distance < best_distance:
-                best, best_distance = face.employee_id, distance
-        if best_distance is None or best_distance > self._face_threshold():
-            return self.env['hr.employee'], best_distance
-        return best, best_distance
+        settings = face_settings(self.env)
+        ranking = rank_faces(vector, candidates.sudo().field_face_ids)
+        if not ranking or ranking[0][0] > settings['threshold']:
+            return self.env['hr.employee'], ranking[0][0] if ranking else None, []
+        distance, employee = ranking[0]
+        if len(ranking) > 1 and ranking[1][0] - distance < settings['margin']:
+            return self.env['hr.employee'], distance, [
+                _("No pude distinguirte de otra persona registrada. Ponte solo frente a la cámara, "
+                  "con buena luz, e intenta de nuevo.")]
+        if distance > settings['review']:
+            return employee, distance, [_("Reconocimiento dudoso (%.2f): revisa la foto", distance)]
+        return employee, distance, []
 
     @api.model
     def _project_payload(self, projects):
@@ -160,10 +163,11 @@ class HrFieldService(models.AbstractModel):
             if not employee:
                 return self.env['hr.employee'], None, [_("Tarjeta no registrada: %s", badge)]
             return employee, None, []
+        face_reasons = []
         if descriptor:
-            employee, distance = self._match_face(descriptor, candidates)
+            employee, distance, face_reasons = self._match_face(descriptor, candidates)
             if employee:
-                return employee, distance, []
+                return employee, distance, face_reasons
         if employee_id and pin:
             employee = candidates.filtered(lambda e: e.id == int(employee_id))
             if not employee:
@@ -171,7 +175,7 @@ class HrFieldService(models.AbstractModel):
             if not employee._field_check_pin(pin):
                 return self.env['hr.employee'], None, [_("PIN incorrecto")]
             return employee, None, [_("Marcó con PIN: no se reconoció el rostro")]
-        return self.env['hr.employee'], None, []
+        return self.env['hr.employee'], None, face_reasons
 
     @api.model
     def _local_time(self, employee, value):
@@ -237,6 +241,9 @@ class HrFieldService(models.AbstractModel):
             employee_id = pin = None
         employee, face_distance, reasons = self._identify(owner, descriptor, employee_id, pin, badge)
         if not employee:
+            if reasons and descriptor and not badge and not (employee_id and pin):
+                # The face looked like two registered people: nobody is marked.
+                return {'error': reasons[0], 'need_pin': True} if manual else {'error': reasons[0]}
             if reasons:
                 return {'error': reasons[0]}
             if not manual:
