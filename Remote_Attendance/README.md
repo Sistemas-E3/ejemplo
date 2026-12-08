@@ -15,7 +15,7 @@ y convertido automáticamente en sus horas.
 3. **Trabajador** (sin usuario de Odoo): cuando el supervisor no está, marca desde su propio teléfono con su enlace;
    solo se reconoce su rostro y solo puede usar los proyectos activos de su supervisor.
 4. Cada marcaje:
-   - identifica a la persona comparando su huella facial en el servidor (umbral `Remote_Attendance.face_threshold`, 0.5 por defecto);
+   - identifica a la persona comparando su huella facial en el servidor y solo acepta a la persona más cercana si está a menos de `Remote_Attendance.face_threshold` (0.45 por defecto) y claramente más cerca que la siguiente persona (`Remote_Attendance.face_margin`, 0.06); si dos personas quedan casi igual de cerca no marca a nadie. Un reconocimiento más lejano que `Remote_Attendance.face_review` (0.40) se marca pero va a revisión. El teléfono exige dos cuadros seguidos con la misma cara y rechaza cuando hay dos caras a la misma distancia;
    - si no la reconoce, permite marcar con PIN y queda **en revisión**;
    - si hay varios proyectos activos, sugiere el más cercano por GPS;
    - fuera del radio o sin GPS, queda **en revisión**;
@@ -188,6 +188,27 @@ Otra forma de reportar, además de WhatsApp (las dos conviven y se suman):
    Si vuelve a enviar la lista de ese proyecto y día, **reemplaza** la anterior (sirve para corregir).
 
 Para actividades internas (curso, taller) Operaciones debe asignarle también ese proyecto al supervisor.
+
+## Checar con QR
+
+Para quien no puede o no quiere usar el rostro (por ejemplo, Dulce y Carmen). Solo el **Administrador de asistencias**
+lo habilita.
+
+1. Ficha del empleado › pestaña **Campo** › **Checar con QR**.
+2. Aparece su QR. Si está instalado *QR para vigencia de gafetes*, es **el mismo QR de su gafete digital**: checa
+   con el gafete. Si no, **Imprimir QR** saca una tarjeta con foto, nombre y QR.
+3. En la **tablet de oficina** muestra el QR a la cámara (o lo pasa por un lector de QR USB). La tablet guarda su
+   foto en cada marcaje como prueba.
+4. Un QR de alguien sin la casilla activada se rechaza. **Generar QR nuevo** invalida el anterior (y el gafete, si es
+   el mismo QR).
+
+Solo la tablet de oficina acepta QR; el teléfono del supervisor y los enlaces personales siguen siendo con rostro.
+
+## Vacaciones, permisos e incapacidades en la asistencia
+
+Las ausencias **aprobadas** en la app Ausencias aparecen solas en el reporte de asistencia (V, P, I) en lugar de falta.
+Si alguien llegó tarde pero tenía un permiso aprobado ese día, no cuenta como retardo. Con el módulo
+*Vacaciones e incapacidades (LFT)* la letra sale del tipo de ausencia; sin él, se deduce del nombre.
 
 ## Seguridad
 

@@ -1,6 +1,6 @@
 {
     'name': 'Asistencias en campo',
-    'version': '19.0.1.29.0',
+    'version': '19.0.1.35.0',
     'category': 'Human Resources/Attendances',
     'summary': 'Marcaje con reconocimiento facial y GPS desde el teléfono, ligado al proyecto y a sus horas',
     'description': """
@@ -36,6 +36,7 @@ Asistencias en campo
         'views/res_config_settings_views.xml',
         'views/field_menus.xml',
         'views/attendance_report_views.xml',
+        'views/field_qr_report.xml',
         'data/field_cron.xml',
         'data/import_mapping.xml',
     ],

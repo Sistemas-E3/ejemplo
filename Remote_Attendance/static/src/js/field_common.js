@@ -141,21 +141,69 @@
         }
     });
 
-    /** Detect one face and return its 128-number descriptor, or null. */
-    async function detect(video, tries) {
+    const SAME_FACE = 0.4;
+    let lastIssue = "";
+
+    function boxArea(result) {
+        const box = result.detection.box;
+        return box.width * box.height;
+    }
+
+    function descriptorDistance(a, b) {
+        let sum = 0;
+        for (let i = 0; i < a.length; i++) {
+            sum += (a[i] - b[i]) ** 2;
+        }
+        return Math.sqrt(sum);
+    }
+
+    /** One frame: the descriptor of the face in front, or why there is none. */
+    async function detectFrame(video, options) {
+        const results = await faceapi.detectAllFaces(video, options).withFaceLandmarks().withFaceDescriptors();
+        if (!results.length) {
+            return { issue: "none" };
+        }
+        results.sort((a, b) => boxArea(b) - boxArea(a));
+        if (results.length > 1 && boxArea(results[1]) > 0.5 * boxArea(results[0])) {
+            // Two people at the same distance: the camera could take the wrong one.
+            return { issue: "crowded" };
+        }
+        return { descriptor: Array.from(results[0].descriptor) };
+    }
+
+    /** Detect the face in front of the camera and return its 128-number descriptor, or null.
+     *
+     * It needs ``samples`` frames in a row that show the same face (averaged), so a blurry frame
+     * or somebody walking by is not taken for someone else. ``detect.lastIssue`` says why it failed:
+     * "none" (no face) or "crowded" (more than one face close to the camera). */
+    async function detect(video, tries, samples) {
         const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
-        for (let i = 0; i < (tries || 3); i++) {
-            const result = await faceapi
-                .detectSingleFace(video, options)
-                .withFaceLandmarks()
-                .withFaceDescriptor();
-            if (result) {
-                return Array.from(result.descriptor);
+        const needed = samples || 2;
+        const attempts = (tries || 3) + needed - 1;
+        let found = [];
+        lastIssue = "none";
+        for (let i = 0; i < attempts; i++) {
+            const frame = await detectFrame(video, options);
+            if (frame.descriptor) {
+                if (found.length && descriptorDistance(found[0], frame.descriptor) > SAME_FACE) {
+                    found = [];
+                }
+                found.push(frame.descriptor);
+                if (found.length >= needed) {
+                    lastIssue = "";
+                    return found[0].map((_, k) => found.reduce((sum, d) => sum + d[k], 0) / found.length);
+                }
+            } else {
+                found = [];
+                if (frame.issue === "crowded" || lastIssue !== "crowded") {
+                    lastIssue = frame.issue;
+                }
             }
-            await new Promise((r) => setTimeout(r, 250));
+            await new Promise((r) => setTimeout(r, 150));
         }
         return null;
     }
+    Object.defineProperty(detect, "lastIssue", { get: () => lastIssue });
 
     function snapshot(video, canvas) {
         const width = 480;

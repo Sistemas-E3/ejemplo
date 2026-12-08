@@ -33,6 +33,22 @@
                         </group>
                     </group>
                     <group>
+                        <group string="Checar con QR">
+                            <field name="field_qr_enabled"/>
+                            <field name="field_qr_from_badge" invisible="1"/>
+                            <field name="field_qr_image" widget="image" readonly="1" nolabel="1" colspan="2"
+                                   options="{'size': [160, 160]}" invisible="not field_qr_enabled"/>
+                            <div colspan="2" class="text-muted" invisible="not field_qr_enabled or not field_qr_from_badge">
+                                Es el mismo QR de su gafete digital: puede checar con el gafete.
+                            </div>
+                            <div colspan="2" invisible="not field_qr_enabled">
+                                <button name="action_field_print_qr" type="object" class="btn-primary"
+                                        string="Imprimir QR" icon="fa-print"/>
+                                <button name="action_field_regenerate_qr" type="object" class="btn-link"
+                                        string="Generar QR nuevo" icon="fa-refresh"
+                                        confirm="El QR anterior (y su gafete, si es el mismo QR) dejará de funcionar. ¿Continuar?"/>
+                            </div>
+                        </group>
                         <group string="Rostro">
                             <field name="field_face_consent_date"/>
                             <field name="field_face_count"/>
@@ -50,6 +66,7 @@
                             <field name="image" widget="image" options="{'size': [48, 48]}"/>
                             <field name="create_date" string="Registrado el"/>
                             <field name="enrolled_by_id"/>
+                            <field name="similar_text" decoration-danger="similar_text"/>
                             <field name="device_id" optional="hide"/>
                         </list>
                     </field>
@@ -82,6 +99,10 @@
         <field name="priority">100</field>
         <field name="arch" type="xml">
             <list string="Personal y rostros" editable="top" create="0">
+                <header>
+                    <button name="action_field_similar_faces" type="object" string="Buscar rostros parecidos"
+                            icon="fa-users" display="always" groups="Remote_Attendance.group_field_operations"/>
+                </header>
                 <field name="field_key" readonly="1"/>
                 <field name="name" readonly="1"/>
                 <field name="department_id" readonly="1"/>

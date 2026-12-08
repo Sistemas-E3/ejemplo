@@ -113,7 +113,7 @@ class FieldAttendance(http.Controller):
             self._service()._punch, owner, device,
             descriptor=descriptor, employee_id=employee_id, pin=pin, project_id=project_id,
             latitude=latitude, longitude=longitude, photo=photo, change_project=bool(change_project),
-            kind=kind or None, badge=(str(badge).strip()[:32] or None) if badge else None,
+            kind=kind or None, badge=(str(badge).strip()[:200] or None) if badge else None,
             overtime=None if overtime is None else bool(overtime),
         )
 
@@ -226,6 +226,37 @@ class FieldAttendance(http.Controller):
             'has_consent': bool(employee.field_face_consent_date),
         })
 
+    def _enroll_check(self, employee, descriptors):
+        """Error text when the new photos would make the kiosk confuse people, else None.
+
+        Every photo must look like the same person (and like the photos already saved for the
+        employee), and none may look like somebody else who is already registered."""
+        from ..models.hr_field_face import descriptor_distance, face_settings, parse_descriptor, rank_faces
+        try:
+            vectors = [parse_descriptor(d) for d in descriptors]
+        except (ValueError, TypeError):
+            return _("La huella facial no es válida.")
+        settings = face_settings(request.env)
+        Face = request.env['hr.field.face'].sudo()
+        own = [face._get_vector() for face in Face.search([('employee_id', '=', employee.id)])]
+        # Same person, other photo: usually under 0.45; far apart means another face got in the shot.
+        same_limit = settings['threshold'] + 0.15
+        everything = vectors + own
+        for index, vector in enumerate(vectors):
+            if any(descriptor_distance(vector, other) > same_limit for other in everything[index + 1:]):
+                return _("Las fotos no parecen de la misma persona. Borra y vuelve a tomarlas con "
+                         "solo %s frente a la cámara.", employee.name)
+        others = Face.search([('employee_id', '!=', employee.id), ('employee_id.active', '=', True)])
+        limit = settings['threshold'] + settings['margin']
+        for vector in vectors:
+            ranking = rank_faces(vector, others)
+            if ranking and ranking[0][0] <= limit:
+                return _("Esta foto se parece mucho al rostro registrado de %(other)s (%(distance).2f): el "
+                         "kiosco podría confundirlos. Verifica que sea %(name)s y toma la foto de frente, con "
+                         "buena luz; si el registro de %(other)s está mal, bórralo primero.",
+                         other=ranking[0][1].name, distance=ranking[0][0], name=employee.name)
+        return None
+
     @http.route('/campo/enrolar/<int:employee_id>/guardar', type='jsonrpc', auth='user')
     def enroll_save(self, employee_id, descriptors=None, photo=None, consent=False):
         employee = self._enroll_employee(employee_id)
@@ -235,6 +266,9 @@ class FieldAttendance(http.Controller):
             return {'error': _("Toma entre 1 y 10 fotos.")}
         from ..models.hr_field_service import clean_photo
         image = clean_photo(photo)
+        error = self._enroll_check(employee, descriptors)
+        if error:
+            return {'error': error}
 
         def _save():
             if consent and not employee.field_face_consent_date:
