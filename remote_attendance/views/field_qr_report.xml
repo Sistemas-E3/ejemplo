@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_field_qr" model="ir.actions.report">
+        <field name="name">QR para checar asistencia</field>
+        <field name="model">hr.employee</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">remote_attendance.report_field_qr</field>
+        <field name="report_file">remote_attendance.report_field_qr</field>
+        <field name="print_report_name">'QR asistencia - %s' % object.name</field>
+        <field name="binding_model_id" eval="False"/>
+        <field name="group_ids" eval="[(4, ref('remote_attendance.group_field_operations'))]"/>
+    </record>
+
+    <template id="report_field_qr">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="employee">
+                <t t-call="web.basic_layout">
+                    <div class="page">
+                        <div style="width: 7cm; margin: 1cm auto; padding: 0.5cm; border: 1px solid #333; border-radius: 6px; text-align: center; page-break-inside: avoid;">
+                            <div t-if="employee.image_256" style="margin-bottom: 0.2cm;">
+                                <img t-att-src="image_data_uri(employee.image_256)" style="width: 2.5cm; height: 2.5cm; object-fit: cover; border-radius: 50%;"/>
+                            </div>
+                            <div style="font-size: 14pt; font-weight: bold;" t-out="employee.name"/>
+                            <div style="font-size: 10pt;" t-out="employee.job_title or employee.job_id.name or ''"/>
+                            <div style="font-size: 9pt; color: #555;" t-out="employee.company_id.name"/>
+                            <img t-if="employee.field_qr_image" t-att-src="image_data_uri(employee.field_qr_image)"
+                                 style="width: 5cm; height: 5cm; margin-top: 0.3cm;"/>
+                            <div style="font-size: 9pt; margin-top: 0.2cm;">Muéstralo a la cámara de la tablet para checar</div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
