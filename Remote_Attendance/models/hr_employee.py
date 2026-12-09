@@ -22,6 +22,9 @@ def compact_key(text):
     return re.sub(r'[^a-z0-9]', '', (text or '').lower())
 
 
+UTC_ZONES = ('UTC', 'Etc/UTC', 'GMT', 'Etc/GMT', 'Universal', 'Zulu', 'Etc/Universal', 'Etc/Zulu')
+
+
 class HrEmployee(models.Model):
     _inherit = 'hr.employee'
 
@@ -268,7 +271,12 @@ class HrEmployee(models.Model):
     def _field_tz(self):
         """Timezone of the employee's own clock: theirs first, then their schedule's (Odoo 19 reversed it)."""
         self.ensure_one()
-        return self.tz or self.resource_calendar_id.tz or self.company_id.resource_calendar_id.tz or 'UTC'
+        zones = [self.tz, self.resource_calendar_id.tz, self.company_id.resource_calendar_id.tz,
+                 self.company_id.partner_id.tz]
+        # An employee left in UTC (created by a user without a zone) is not a real zone here: the first
+        # real one wins, so the times are not shown 6 hours ahead.
+        return next((tz for tz in zones if tz and tz not in UTC_ZONES), None) or next(
+            (tz for tz in zones if tz), 'UTC')
 
     @api.model
     def _field_people(self):

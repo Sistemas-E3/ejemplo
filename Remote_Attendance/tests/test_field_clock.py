@@ -1,6 +1,6 @@
 import base64
 import io
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 from freezegun import freeze_time
 
@@ -278,3 +278,70 @@ class TestFieldClockHttp(HttpCase):
         self.assertEqual(response.text, f"C:{command.id}:{command.command}\n")
         self.url_open(f'/iclock/devicecmd?SN={serial}', data=f"ID={command.id}&Return=0&CMD=DATA\n")
         self.assertEqual(command.state, 'done')
+
+
+@tagged('post_install', '-at_install')
+class TestFieldClockTime(TransactionCase):
+    """The clock's own time can be wrong (for example in UTC): its punches cannot come from the future."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.clock = cls.env['hr.field.clock']._clock_seen('CQZ7231560099')
+        cls.clock.action_approve()
+        cls.worker = cls.env['hr.employee'].create({'name': 'Osvaldo Oficina', 'tz': TZ, 'barcode': '2077'})
+
+    def _attendance(self):
+        return self.env['hr.attendance'].search([('employee_id', '=', self.worker.id)])
+
+    @freeze_time('2026-12-08 23:56:30')
+    def test_clock_in_utc_is_corrected(self):
+        # 17:56 in Mexico City, but the clock shows 23:56 (UTC) and Odoo reads it in Mexico City time.
+        self.clock._clock_receive("2077\t2026-12-08 23:56:10\t0\t15\n")
+        self.assertEqual(self.clock.time_offset, 360)
+        self.assertEqual(self.clock.time_offset_text, '6:00 h')
+        self.assertEqual(self._attendance().check_in, datetime(2026, 12, 8, 23, 56, 10))
+        self.assertEqual(self._attendance().field_date, date(2026, 12, 8))
+
+    def test_offset_comes_back_to_zero(self):
+        with freeze_time('2026-12-08 23:56:30'):
+            self.clock._clock_receive("2077\t2026-12-08 23:56:10\t0\t15\n")
+        self.assertEqual(self.clock.time_offset, 360)
+        with freeze_time('2026-12-09 00:40:00'):
+            # Old punches resent say nothing about the clock's time.
+            self.clock._clock_receive("2077\t2026-12-08 23:56:10\t0\t15\n")
+            self.assertEqual(self.clock.time_offset, 360)
+            self.assertEqual(len(self.clock.log_ids), 1)
+            # The clock was set right: 18:39 in Mexico City.
+            self.clock._clock_receive("2077\t2026-12-08 18:39:00\t1\t15\n")
+        self.assertEqual(self.clock.time_offset, 0)
+        self.assertEqual(self._attendance().check_out, datetime(2026, 12, 9, 0, 39))
+
+    def test_punch_a_few_minutes_late_is_right(self):
+        with freeze_time('2026-12-08 18:30:00'):
+            self.clock._clock_receive("2077\t2026-12-08 12:25:00\t0\t15\n")
+        self.assertEqual(self.clock.time_offset, 0)
+        self.assertEqual(self._attendance().check_in, datetime(2026, 12, 8, 18, 25))
+
+    def test_fix_punches_already_received(self):
+        # Received before Odoo corrected it: saved 6 hours ahead of the moment it arrived.
+        Log = self.env['hr.field.clock.log']
+        now = Log.create({'clock_id': self.clock.id, 'employee_key': 'x', 'punch_time': datetime(2026, 1, 1)}).create_date
+        log = Log.create({'clock_id': self.clock.id, 'employee_key': '2077',
+                          'punch_time': now + timedelta(hours=6, seconds=5)})
+        log._clock_process()
+        self.assertEqual(self._attendance().check_in, now + timedelta(hours=6, seconds=5))
+        self.assertEqual(self.clock._clock_fix_future_punches(), 1)
+        self.assertEqual(log.punch_time, now + timedelta(seconds=5))
+        attendance = self._attendance()
+        self.assertEqual(len(attendance), 1)
+        self.assertEqual(attendance.check_in, now + timedelta(seconds=5))
+        self.assertFalse(attendance.check_out)
+        self.assertEqual(log.attendance_id, attendance)
+        self.assertEqual(log.state, 'entry')
+        self.assertEqual(self.clock._clock_fix_future_punches(), 0)
+
+    def test_employee_left_in_utc_uses_company_zone(self):
+        calendar = self.env['resource.calendar'].create({'name': 'Oficina', 'tz': TZ})
+        employee = self.env['hr.employee'].create({'name': 'En UTC', 'tz': 'UTC', 'resource_calendar_id': calendar.id})
+        self.assertEqual(employee._field_tz(), TZ)
