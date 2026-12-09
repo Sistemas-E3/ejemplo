@@ -10,6 +10,13 @@ from .hr_field_clock_user import USER_QUERY, USER_QUERY_V3, parse_clock_line
 from .hr_field_service import REPEAT_MINUTES
 
 MAX_PENDING_CLOCKS = 5
+# A punch can arrive a few minutes late, never hours ahead: beyond this, the clock's own time is wrong.
+CLOCK_DRIFT_TOLERANCE = timedelta(minutes=10)
+
+
+def _clock_drift_minutes(delta):
+    """Hours (in half hours) that a clock is ahead, from a punch that came ``delta`` ahead of now."""
+    return int(round(delta.total_seconds() / 1800.0)) * 30
 
 
 class HrFieldClock(models.Model):
@@ -29,6 +36,12 @@ class HrFieldClock(models.Model):
     ], default='pending', required=True, tracking=True)
     tz = fields.Selection(_tz_get, string="Zona horaria", required=True, default='America/Mexico_City',
                           help="La hora que muestra el checador se interpreta en esta zona.")
+    time_offset = fields.Integer(
+        "Reloj adelantado (minutos)", readonly=True, copy=False, tracking=True,
+        help="Minutos que el reloj del checador va adelantado respecto a la hora real de su zona horaria. "
+             "Odoo lo detecta solo cuando llega un marcaje con hora del futuro y se los resta a sus marcajes; "
+             "vuelve a 0 cuando el checador manda un marcaje con la hora correcta.")
+    time_offset_text = fields.Char(compute='_compute_time_offset_text')
     department_ids = fields.Many2many(
         'hr.department', 'hr_field_clock_department_rel', 'clock_id', 'department_id',
         string="Departamentos que checan aquí", tracking=True,
@@ -60,6 +73,12 @@ class HrFieldClock(models.Model):
             clock.log_count = Log.search_count([('clock_id', '=', clock.id)])
             clock.error_count = Log.search_count([('clock_id', '=', clock.id), ('state', '=', 'error')])
             clock.pending_command_count = len(clock.command_ids.filtered(lambda c: c.state in ('pending', 'sent')))
+
+    @api.depends('time_offset')
+    def _compute_time_offset_text(self):
+        for clock in self:
+            minutes = abs(clock.time_offset)
+            clock.time_offset_text = f"{minutes // 60}:{minutes % 60:02d} h" if minutes else False
 
     @api.depends('user_ids.employee_id')
     def _compute_user_count(self):
@@ -267,10 +286,31 @@ class HrFieldClock(models.Model):
         allowed = {part.strip() for part in (self.allowed_ips or '').replace(';', ',').split(',') if part.strip()}
         return not allowed or (ip or '').strip() in allowed
 
-    def _clock_to_utc(self, text):
+    def _clock_read_time(self, text):
+        """The time written by the clock (its own clock, in its zone) in UTC, without correcting it."""
         self.ensure_one()
         local = datetime.strptime(text.strip(), '%Y-%m-%d %H:%M:%S')
         return pytz.timezone(self.tz).localize(local).astimezone(pytz.utc).replace(tzinfo=None)
+
+    def _clock_to_utc(self, text):
+        self.ensure_one()
+        return self._clock_read_time(text) - timedelta(minutes=self.time_offset)
+
+    def _clock_learn_offset(self, times):
+        """Learn how far ahead the clock's own time is from the punches it just sent (UTC, uncorrected).
+
+        The clock sends each punch at the moment (Realtime=1), so the newest one is about "now": hours ahead
+        means its clock is wrong (for example set to UTC, or to another zone than the one chosen here).
+        A newest punch close to now means the clock is right again. An older punch resent later is still
+        ahead, but by less: it only says the clock is at least that much ahead, which is already known."""
+        self.ensure_one()
+        if not times:
+            return
+        delta = max(times) - fields.Datetime.now()
+        if delta > timedelta(minutes=self.time_offset) + CLOCK_DRIFT_TOLERANCE:
+            self.time_offset = _clock_drift_minutes(delta)
+        elif abs(delta) <= CLOCK_DRIFT_TOLERANCE and self.time_offset:
+            self.time_offset = 0
 
     def _clock_receive(self, body, stamp=None):
         """Save the ATTLOG lines sent by the clock and turn them into attendances. Return the lines read."""
@@ -278,15 +318,20 @@ class HrFieldClock(models.Model):
         Log = self.env['hr.field.clock.log'].sudo()
         logs = Log.browse()
         lines = [line for line in (body or '').splitlines() if line.strip()]
+        punches = []
         for line in lines:
             parts = line.split('\t')
             if len(parts) < 2:
                 continue
-            key = parts[0].strip()[:32]
             try:
-                when = self._clock_to_utc(parts[1])
+                punches.append((parts, self._clock_read_time(parts[1])))
             except ValueError:
                 continue
+        self._clock_learn_offset([raw for parts, raw in punches])
+        shift = timedelta(minutes=self.time_offset)
+        for parts, raw in punches:
+            key = parts[0].strip()[:32]
+            when = raw - shift
             # The clock resends what it is not sure we got: the same punch is saved once.
             if Log.search_count([('clock_id', '=', self.id), ('employee_key', '=', key), ('punch_time', '=', when)]):
                 continue
@@ -302,6 +347,51 @@ class HrFieldClock(models.Model):
         logs._clock_process()
         return len(lines)
 
+
+    def action_fix_punch_times(self):
+        count = self._clock_fix_future_punches()
+        if count:
+            message = _("Se corrigió la hora de %s marcajes que llegaron con el reloj del checador adelantado.", count)
+        else:
+            message = _("No hay marcajes con hora adelantada.")
+        return self._clock_notify(message)
+
+    def _clock_fix_future_punches(self):
+        """Fix the punches that were saved with the clock's time ahead (before Odoo corrected it by itself).
+
+        A punch cannot be later than the moment it reached Odoo: the hours (in half hours) it came ahead
+        are taken off. Its attendances are made again from the punches, as if they had come right; an
+        attendance that also has a mark from another way (phone, office) only gets its time moved.
+        Return the number of punches fixed."""
+        Log = self.env['hr.field.clock.log'].sudo()
+        Attendance = self.env['hr.attendance'].sudo()
+        bad = Log.search([('clock_id', 'in', self.ids)]).filtered(
+            lambda l: l.create_date and l.punch_time - l.create_date > CLOCK_DRIFT_TOLERANCE)
+        if not bad:
+            return 0
+        moved = {}
+        for log in bad:
+            new = log.punch_time - timedelta(minutes=_clock_drift_minutes(log.punch_time - log.create_date))
+            moved[log.id] = (log.punch_time, new)
+            log.punch_time = new
+        attendances = bad.mapped('attendance_id')
+        from_clock = attendances.filtered(
+            lambda a: a.in_field_clock_id and (not a.check_out or a.out_field_clock_id or a.check_out == a.check_in))
+        for attendance in attendances - from_clock:
+            for log in bad.filtered(lambda l: l.attendance_id == attendance):
+                old, new = moved[log.id]
+                vals = {name: new for name in ('check_in', 'check_out') if attendance[name] == old}
+                if vals:
+                    attendance.write(vals)
+        redo = bad.filtered(lambda l: l.state in ('error', 'new') or l.attendance_id in from_clock)
+        redo |= Log.search([('attendance_id', 'in', from_clock.ids)])
+        redo.write({'state': 'new', 'attendance_id': False, 'result': False})
+        from_clock.unlink()
+        redo._clock_process()
+        for clock in bad.mapped('clock_id'):
+            clock.message_post(body=_("Se corrigió la hora de %s marcajes que llegaron con el reloj adelantado.",
+                                      len(bad.filtered(lambda l: l.clock_id == clock))))
+        return len(bad)
 
 class HrFieldClockCommand(models.Model):
     """An order for the clock (create or delete a user); the clock picks it up on its next connection."""

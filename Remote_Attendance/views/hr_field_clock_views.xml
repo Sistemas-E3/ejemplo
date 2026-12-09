@@ -31,11 +31,20 @@
                             confirm="Se dará de alta o actualizará en el checador a cada empleado activo con número de registro. ¿Continuar?"/>
                     <button name="action_remove_archived" type="object" string="Quitar dados de baja" invisible="state != 'approved'"
                             confirm="Se borrará del checador a los empleados archivados en Odoo, con su rostro y huella. ¿Continuar?"/>
+                    <button name="action_fix_punch_times" type="object" string="Corregir horas adelantadas"
+                            invisible="state != 'approved'"
+                            help="Quita las horas de más a los marcajes que llegaron con el reloj del checador adelantado y rehace sus asistencias."/>
                     <button name="action_revoke" type="object" string="Revocar" invisible="state != 'approved'"
                             confirm="Odoo dejará de aceptar los marcajes de este checador. ¿Continuar?"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
+                    <div class="alert alert-warning" role="alert" invisible="not time_offset">
+                        El reloj del checador va <field name="time_offset_text" class="fw-bold"/> adelantado respecto a la
+                        hora de su zona horaria. Odoo ya les resta esa diferencia a sus marcajes, pero conviene ajustar
+                        la fecha y hora en el checador (Menú › Sistema › Fecha y hora) o revisar que la zona horaria
+                        de aquí sea la del checador.
+                    </div>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_logs" type="object" class="oe_stat_button" icon="fa-list">
                             <field name="log_count" widget="statinfo" string="Registros"/>
@@ -59,6 +68,7 @@
                             <field name="name"/>
                             <field name="serial"/>
                             <field name="tz"/>
+                            <field name="time_offset" invisible="not time_offset"/>
                             <field name="department_ids" widget="many2many_tags" placeholder="Todos los departamentos"
                                    options="{'no_create': True}"/>
                         </group>
