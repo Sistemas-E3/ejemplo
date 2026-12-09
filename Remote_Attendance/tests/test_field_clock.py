@@ -2,6 +2,7 @@ import base64
 import io
 from datetime import date, datetime, timedelta
 
+import pytz
 from freezegun import freeze_time
 
 from odoo.exceptions import UserError
@@ -345,3 +346,31 @@ class TestFieldClockTime(TransactionCase):
         calendar = self.env['resource.calendar'].create({'name': 'Oficina', 'tz': TZ})
         employee = self.env['hr.employee'].create({'name': 'En UTC', 'tz': 'UTC', 'resource_calendar_id': calendar.id})
         self.assertEqual(employee._field_tz(), TZ)
+
+    def test_everything_in_utc_uses_the_settings_zone(self):
+        calendar = self.env['resource.calendar'].create({'name': 'UTC', 'tz': 'UTC'})
+        self.env.company.resource_calendar_id.tz = 'UTC'
+        self.env.company.partner_id.tz = False
+        employee = self.env['hr.employee'].create({'name': 'Todo UTC', 'tz': 'UTC', 'barcode': '3131',
+                                                   'resource_calendar_id': calendar.id})
+        self.clock.tz = 'America/Matamoros'
+        self.assertEqual(employee._field_tz(), 'America/Matamoros')
+        self.env['ir.config_parameter'].set_param('Remote_Attendance.tz', 'America/Monterrey')
+        self.assertEqual(employee._field_tz(), 'America/Monterrey')
+
+        # The clock shows 17:56 and is right: the report must show 17:56, not 23:56 (UTC).
+        with freeze_time('2026-12-08 23:56:30'):
+            self.clock._clock_receive("3131\t2026-12-08 17:56:10\t0\t15\n")
+        self.assertEqual(self.clock.time_offset, 0)
+        attendance = self.env['hr.attendance'].search([('employee_id', '=', employee.id)])
+        self.assertEqual(attendance.check_in, datetime(2026, 12, 8, 23, 56, 10))
+        report = self.env['hr.field.attendance.report']
+        tz = pytz.timezone(employee._field_tz())
+        self.assertEqual(report._four_marks(attendance, tz, {'lunch_hours': 1.0})['out'], '')
+        self.assertEqual(pytz.utc.localize(attendance.check_in).astimezone(tz).strftime('%H:%M'), '17:56')
+
+        settings = self.env['res.config.settings'].create({'field_tz': 'America/Matamoros'})
+        settings.action_field_apply_tz()
+        self.assertEqual(employee.tz, 'America/Matamoros')
+        self.assertEqual(calendar.tz, 'America/Matamoros')
+        self.assertEqual(attendance.field_date, date(2026, 12, 8))
