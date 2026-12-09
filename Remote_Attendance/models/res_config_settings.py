@@ -1,9 +1,16 @@
-from odoo import fields, models
+from odoo import _, fields, models
+from odoo.addons.base.models.res_partner import _tz_get
+
+from .hr_employee import UTC_ZONES
 
 
 class ResConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'
 
+    field_tz = fields.Selection(
+        _tz_get, string="Zona horaria de las asistencias", config_parameter='Remote_Attendance.tz',
+        help="Se usa para los empleados que quedaron en UTC (sin zona horaria): sin ella, sus entradas y "
+             "salidas se ven con la hora UTC (6 horas adelante en México).")
     field_without_projects = fields.Boolean(
         "Registrar asistencia sin proyectos", config_parameter='Remote_Attendance.without_projects',
         help="El teléfono solo registra la asistencia (quién, a qué hora, foto, GPS y dispositivo), "
@@ -26,3 +33,25 @@ class ResConfigSettings(models.TransientModel):
         "Tiempo de comida", config_parameter='Remote_Attendance.lunch_hours', default=1.0,
         help="Se descuenta si no marcaron la comida. Regresar después de este tiempo más la tolerancia "
              "de entrada manda el regreso a revisión.")
+
+    def action_field_apply_tz(self):
+        """Give the zone to every employee and working schedule left in UTC, and fix the day of their
+        attendances."""
+        self.ensure_one()
+        tz = self.field_tz or self.env['hr.employee']._field_default_tz()
+        self.env['ir.config_parameter'].sudo().set_param('Remote_Attendance.tz', tz)
+        employees = self.env['hr.employee'].sudo().with_context(active_test=False).search(
+            ['|', ('tz', '=', False), ('tz', 'in', UTC_ZONES)])
+        calendars = self.env['resource.calendar'].sudo().with_context(active_test=False).search(
+            ['|', ('tz', '=', False), ('tz', 'in', UTC_ZONES)])
+        employees.write({'tz': tz})
+        calendars.write({'tz': tz})
+        Attendance = self.env['hr.attendance'].sudo()
+        if employees:
+            attendances = Attendance.search([('employee_id', 'in', employees.ids)])
+            self.env.add_to_compute(Attendance._fields['field_date'], attendances)
+            attendances.flush_recordset(['field_date'])
+        return {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+            'type': 'success', 'next': {'type': 'ir.actions.client', 'tag': 'reload'},
+            'message': _("Zona %(tz)s puesta a %(employees)s empleados y %(calendars)s horarios que estaban en UTC.",
+                         tz=tz, employees=len(employees), calendars=len(calendars))}}

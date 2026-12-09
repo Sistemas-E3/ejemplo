@@ -182,8 +182,16 @@ class HrEmployee(models.Model):
                  self.company_id.partner_id.tz]
         # An employee left in UTC (created by a user without a zone) is not a real zone here: the first
         # real one wins, so the times are not shown 6 hours ahead.
-        return next((tz for tz in zones if tz and tz not in UTC_ZONES), None) or next(
-            (tz for tz in zones if tz), 'UTC')
+        return next((tz for tz in zones if tz and tz not in UTC_ZONES), None) or self._field_default_tz()
+
+    @api.model
+    def _field_default_tz(self):
+        """Zone for employees, schedules and company all left in UTC: the one in Asistencias › Ajustes,
+        else the time clock's."""
+        tz = self.env['ir.config_parameter'].sudo().get_param('Remote_Attendance.tz')
+        if not tz:
+            tz = self.env['hr.field.clock'].sudo().search([('state', '=', 'approved')], limit=1).tz
+        return tz or 'America/Mexico_City'
 
     @api.model
     def _field_people(self):

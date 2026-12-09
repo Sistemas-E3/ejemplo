@@ -7,6 +7,13 @@
         <field name="arch" type="xml">
             <xpath expr="//app[@name='hr_attendance']/block[1]" position="before">
                 <block title="Horario y tolerancias (teléfono, tablet y checador)" name="field_schedule_settings">
+                    <setting string="Zona horaria" help="Zona de las entradas y salidas para los empleados y horarios que quedaron en UTC (si no, salen 6 horas adelante).">
+                        <field name="field_tz"/>
+                        <div class="mt-2">
+                            <button name="action_field_apply_tz" type="object" class="btn-link" icon="fa-clock-o"
+                                    string="Poner esta zona a los empleados y horarios en UTC"/>
+                        </div>
+                    </setting>
                     <setting string="Sin proyectos" help="Solo registrar la asistencia (quién, hora, foto, GPS y dispositivo), sin pedir proyecto ni generar horas en proyectos.">
                         <field name="field_without_projects"/>
                     </setting>
