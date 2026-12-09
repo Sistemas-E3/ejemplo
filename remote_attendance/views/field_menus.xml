@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_field_enroll_photos" model="ir.actions.act_url">
+        <field name="name">Registrar rostros con foto</field>
+        <field name="url">/campo/enrolar/fotos</field>
+        <field name="target">new</field>
+    </record>
+    <!-- One bar for field and office: the report first, then marks, loads, people, devices and settings. -->
+    <menuitem id="menu_field_marks" name="Marcajes" parent="hr_attendance.menu_hr_attendance_root" sequence="2"
+              groups="remote_attendance.group_field_operations"/>
+    <menuitem id="hr_attendance.menu_hr_attendance_view_attendances_management" name="Todos los marcajes"
+              parent="menu_field_marks" sequence="1" groups="remote_attendance.group_field_operations,-hr_attendance.group_hr_attendance_officer"/>
+    <menuitem id="menu_field_photos" name="Marcajes con foto" parent="menu_field_marks" sequence="1"
+              action="hr_attendance_photo_action" groups="remote_attendance.group_field_operations"/>
+    <menuitem id="hr_attendance.menu_hr_attendance_view_attendances" name="Vista general"
+              parent="menu_field_marks" sequence="2" groups="remote_attendance.group_field_operations,-hr_attendance.group_hr_attendance_officer"/>
+    <menuitem id="menu_field_review" name="Por revisar" parent="menu_field_marks" sequence="3"
+              action="remote_attendance_review_action" groups="remote_attendance.group_field_operations"/>
+    <menuitem id="menu_field_by_supervisor" name="Por supervisor" parent="menu_field_marks" sequence="4"
+              action="remote_attendance_by_supervisor_action" groups="remote_attendance.group_field_operations"/>
+    <menuitem id="menu_field_overtime" name="Tiempo extra por validar" parent="menu_field_marks" sequence="5"
+              action="remote_attendance_overtime_action" groups="remote_attendance.group_field_operations"/>
+    <menuitem id="menu_field_clock_logs" name="Registros del checador" parent="menu_field_marks" sequence="6"
+              action="hr_field_clock_log_action" groups="remote_attendance.group_field_operations"/>
+    <menuitem id="menu_field_offline" name="Marcajes sin señal" parent="menu_field_marks" sequence="7"
+              action="hr_field_offline_punch_action" groups="remote_attendance.group_field_operations"/>
+    <menuitem id="menu_field_timesheet_list" name="Listas de horas (Excel)" parent="menu_field_marks" sequence="8"
+              action="hr_field_timesheet_list_action" groups="remote_attendance.group_field_operations"/>
+
+    <menuitem id="menu_field_load" name="Cargar" parent="hr_attendance.menu_hr_attendance_root" sequence="3"
+              groups="remote_attendance.group_field_operations"/>
+    <menuitem id="menu_field_clock_import" name="Marcajes del checador (USB o Excel)" parent="menu_field_load"
+              sequence="1" action="hr_field_clock_import_action"/>
+    <menuitem id="menu_field_roster_import" name="Lista de WhatsApp" parent="menu_field_load" sequence="2"
+              action="hr_field_roster_import_action"/>
+    <menuitem id="menu_field_manual_load" name="Asistencias a mano" parent="menu_field_load" sequence="3"
+              action="hr_field_manual_load_action"/>
+
+    <menuitem id="menu_field_people" name="Personal" parent="hr_attendance.menu_hr_attendance_root" sequence="4"
+              groups="remote_attendance.group_field_operations"/>
+    <menuitem id="menu_field_employees" name="Personal y rostros" parent="menu_field_people" sequence="1"
+              action="hr_employee_field_action"/>
+    <menuitem id="menu_field_enroll_photos" name="Registrar rostros con foto" parent="menu_field_people" sequence="2"
+              action="action_field_enroll_photos"/>
+
+    <menuitem id="menu_field_equipment" name="Equipos" parent="hr_attendance.menu_hr_attendance_root" sequence="5"
+              groups="remote_attendance.group_field_operations"/>
+    <menuitem id="menu_field_devices" name="Teléfonos y tabletas" parent="menu_field_equipment" sequence="1"
+              action="hr_field_device_action"/>
+    <menuitem id="menu_field_clocks" name="Checadores" parent="menu_field_equipment" sequence="2"
+              action="hr_field_clock_action"/>
+    <menuitem id="menu_field_clock_users" name="Usuarios de los checadores" parent="menu_field_equipment" sequence="3"
+              action="hr_field_clock_user_action"/>
+
+    <!-- Odoo's own attendance analysis is replaced by our attendance report. -->
+    <record id="hr_attendance.menu_hr_attendance_reporting" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
+
+    <menuitem id="menu_field_settings" name="Configuración" parent="hr_attendance.menu_hr_attendance_root" sequence="99"
+              groups="remote_attendance.group_field_operations"/>
+    <menuitem id="hr_attendance.menu_hr_attendance_settings" name="Ajustes" parent="menu_field_settings" sequence="1"/>
+    <menuitem id="menu_field_projects" name="Proyectos" parent="menu_field_settings" sequence="2"
+              action="project_project_field_action" groups="remote_attendance.group_field_operations"/>
+    <menuitem id="menu_field_alias" name="Nombres recordados" parent="menu_field_settings" sequence="3"
+              action="hr_field_alias_action" groups="remote_attendance.group_field_operations"/>
+    <menuitem id="menu_field_project_alias" name="Proyectos recordados" parent="menu_field_settings" sequence="4"
+              action="hr_field_project_alias_action" groups="remote_attendance.group_field_operations"/>
+    <menuitem id="hr_attendance.menu_action_open_form" name="Kiosco de Odoo (sin rostro)" parent="menu_field_settings"
+              sequence="5"/>
+</odoo>

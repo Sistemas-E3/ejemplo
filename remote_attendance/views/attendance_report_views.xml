@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_attendance_report" model="report.paperformat">
+        <field name="name">Reporte de asistencia (horizontal)</field>
+        <field name="format">Letter</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">12</field>
+        <field name="margin_bottom">10</field>
+        <field name="margin_left">6</field>
+        <field name="margin_right">6</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">5</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_attendance_report_pdf" model="ir.actions.report">
+        <field name="name">Reporte de asistencia</field>
+        <field name="model">hr.employee</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">remote_attendance.attendance_report_pdf</field>
+        <field name="report_file">remote_attendance.attendance_report_pdf</field>
+        <field name="print_report_name">'Reporte de asistencia'</field>
+        <field name="paperformat_id" ref="paperformat_attendance_report"/>
+    </record>
+
+    <template id="attendance_report_pdf">
+        <t t-call="web.html_container">
+            <t t-call="web.basic_layout">
+                <style>
+                    .far { font-family: Arial, sans-serif; font-size: 8px; }
+                    .far h3 { font-size: 13px; margin: 0 0 2px; }
+                    .far table { width: 100%; border-collapse: collapse; }
+                    .far th, .far td { border: 1px solid #ccc; padding: 2px; text-align: center; }
+                    .far th { background: #eef2f6; }
+                    .far td.n { text-align: left; white-space: nowrap; }
+                    .far td.n .d { font-size: 7px; color: #777; }
+                    .far .A { background: #e5f4e4; } .far .R { background: #f9eeda; } .far .F { background: #fbebeb; }
+                    .far .V { background: #e7f1fb; } .far .P { background: #efedff; } .far .I { background: #f9ece7; }
+                    .far .we { background: #f2f2f2; }
+                    .far td .ts { display: inline-block; text-align: left; margin-top: 1px; }
+                    .far td .t { font-size: 7px; color: #333; white-space: nowrap; line-height: 1.25; }
+                    .far td .t .l { color: #888; display: inline-block; width: 20px; }
+                    .far td .t.c { color: #777; }
+                    .far td b.k { display: block; }
+                    .far td .t.late, .far td .t .late, .far .late { color: #e65100; font-weight: bold; }
+                    .far tr { page-break-inside: avoid; }
+                    .far thead { display: table-header-group; }
+                </style>
+                <div class="far">
+                    <h3>Reporte de asistencia del <t t-esc="date_from"/> al <t t-esc="date_to"/></h3>
+                    <div>
+                        Empleados: <b t-esc="kpis['employees']"/> ·
+                        Asistencias: <b t-esc="kpis['A']"/> · Retardos: <b t-esc="kpis['R']"/> · Faltas: <b t-esc="kpis['F']"/> ·
+                        Vacaciones: <b t-esc="kpis['V']"/> · Permisos: <b t-esc="kpis['P']"/> · Incapacidades: <b t-esc="kpis['I']"/>
+                    </div>
+                    <div style="margin-bottom: 4px;">
+                        <t t-foreach="codes.items()" t-as="code"><b t-esc="code[0]"/> = <t t-esc="code[1]"/>   </t>
+                        <t t-if="not detailed"> · Periodo mayor a un mes: se imprimen solo los totales (el detalle por día está en el Excel).</t>
+                    </div>
+                    <!-- Up to a week: labelled times. Up to 16 days: the four times stacked. More: no room, only the code. -->
+                    <t t-set="times_mode" t-value="detailed and (len(days) &lt;= 7 and 'full' or (len(days) &lt;= 16 and 'compact' or '')) or ''"/>
+                    <div t-if="times_mode == 'full'" style="margin-bottom: 4px;">En cada día: <b>Ent</b> = entrada · <b>Com</b> = salida y regreso de comer · <b>Sal</b> = salida · <span class="late">naranja</span> = tardó más en comer o no regresó.</div>
+                    <div t-if="times_mode == 'compact'" style="margin-bottom: 4px;">En cada día, de arriba abajo: entrada, salida a comer, regreso de comer y salida · <span class="late">naranja</span> = tardó más en comer o no regresó.</div>
+                    <div t-if="detailed and not times_mode" style="margin-bottom: 4px;">Periodo mayor a 16 días: las horas de entrada, comida y salida están en el Excel (hoja "Entradas y salidas").</div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No.</th>
+                                <th>Nombre</th>
+                                <t t-foreach="days" t-as="day"><th t-att-class="day['weekend'] and 'we' or ''"><t t-esc="day['weekday']"/><br/><t t-esc="day['label']"/></th></t>
+                                <th>A</th><th>R</th><th>F</th><th>V</th><th>P</th><th>I</th><th>HT</th><th>HE</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="rows" t-as="row">
+                                <tr>
+                                    <td t-esc="row['key']"/>
+                                    <td class="n"><t t-esc="row['name']"/><t t-if="row['job']"> · <t t-esc="row['job']"/></t><div t-if="row['department'] or row['company']" class="d"><t t-esc="row['department']"/><t t-if="row['department'] and row['company']"> · </t><t t-esc="row['company']"/></div></td>
+                                    <t t-if="detailed">
+                                        <t t-foreach="row['cells']" t-as="cell">
+                                            <td t-att-class="cell['code']">
+                                                <b class="k" t-esc="cell['code']"/>
+                                                <div t-if="cell['in'] and times_mode == 'full'" class="ts">
+                                                    <div class="t"><span class="l">Ent</span><t t-esc="cell['in']"/></div>
+                                                    <div class="t c"><span class="l">Com</span><t t-if="cell['lunch_out']"><t t-esc="cell['lunch_out']"/>-<span t-att-class="cell['lunch'] in ('TT', 'IA') and 'late' or ''" t-esc="cell['lunch_in'] or '...'"/></t><t t-else="">--:--</t></div>
+                                                    <div class="t"><span class="l">Sal</span><t t-esc="cell['out'] or '--:--'"/></div>
+                                                </div>
+                                                <div t-if="cell['in'] and times_mode == 'compact'" class="ts">
+                                                    <div class="t" t-esc="cell['in']"/>
+                                                    <div class="t c" t-esc="cell['lunch_out'] or '--:--'"/>
+                                                    <div t-attf-class="t c {{ cell['lunch'] in ('TT', 'IA') and 'late' or '' }}" t-esc="cell['lunch_in'] or (cell['lunch_out'] and '...' or '--:--')"/>
+                                                    <div class="t" t-esc="cell['out'] or '--:--'"/>
+                                                </div>
+                                            </td>
+                                        </t>
+                                    </t>
+                                    <td t-esc="row['totals']['A']"/><td t-esc="row['totals']['R']"/><td t-esc="row['totals']['F']"/>
+                                    <td t-esc="row['totals']['V']"/><td t-esc="row['totals']['P']"/><td t-esc="row['totals']['I']"/>
+                                    <td t-esc="hours_text(row['totals']['hours'])"/><td t-esc="hours_text(row['totals']['overtime'])"/>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_field_attendance_report" model="ir.actions.client">
+        <field name="name">Reporte de asistencia</field>
+        <field name="tag">remote_attendance_report</field>
+    </record>
+
+    <menuitem id="menu_field_attendance_report" name="Reporte de asistencia" parent="hr_attendance.menu_hr_attendance_root"
+              sequence="1" action="action_field_attendance_report"
+              groups="remote_attendance.group_field_operations,-hr_attendance.group_hr_attendance_officer"/>
+</odoo>
