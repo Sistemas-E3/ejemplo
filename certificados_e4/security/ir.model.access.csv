@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_e4_grua_user,e4.grua usuario,model_e4_grua,group_certificados_user,1,0,0,0
+access_e4_grua_manager,e4.grua administrador,model_e4_grua,group_certificados_manager,1,1,1,1
+access_e4_grua_certificado_user,e4.grua.certificado usuario,model_e4_grua_certificado,group_certificados_user,1,0,0,0
+access_e4_grua_certificado_manager,e4.grua.certificado administrador,model_e4_grua_certificado,group_certificados_manager,1,1,1,1

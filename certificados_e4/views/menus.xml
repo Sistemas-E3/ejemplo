@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_root" name="Certificados grúas viajeras" sequence="60"
+              web_icon="certificados_e4,static/description/icon.png"
+              groups="group_certificados_user"/>
+    <menuitem id="menu_gruas" name="Grúas viajeras" parent="menu_root" action="action_grua" sequence="10"/>
+    <menuitem id="menu_certificados" name="Certificados" parent="menu_root" action="action_certificado" sequence="20"/>
+</odoo>

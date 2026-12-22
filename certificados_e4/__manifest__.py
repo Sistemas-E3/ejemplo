@@ -1,0 +1,21 @@
+{
+    "name": "Certificados grúas viajeras",
+    "summary": "Certificado de cada grúa viajera con QR imprimible que muestra su vigencia",
+    "version": "19.0.1.0.0",
+    "category": "Operations/Inventory",
+    "author": "Constructora Etres",
+    "license": "LGPL-3",
+    "depends": ["mail"],
+    "data": [
+        "security/security.xml",
+        "security/ir.model.access.csv",
+        "data/cron.xml",
+        "report/label_report.xml",
+        "views/grua_views.xml",
+        "views/certificado_views.xml",
+        "views/menus.xml",
+        "views/public_templates.xml",
+    ],
+    "installable": True,
+    "application": True,
+}
