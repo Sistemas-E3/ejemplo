@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_grua_carga_form" model="ir.ui.view">
+        <field name="name">e4.grua.carga.form</field>
+        <field name="model">e4.grua.carga</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="estado" invisible="1"/>
+                <div invisible="estado != 'borrador'">
+                    <p>Sube los PDFs de los certificados, o un ZIP con ellos. De cada PDF se leen la identificación,
+                        el propietario, la localización, el No. de certificado, las fechas y los datos técnicos.</p>
+                    <ul>
+                        <li>Si la grúa no existe (por su identificación), se crea; si existe, se le agrega el certificado.</li>
+                        <li>La planta se toma del propietario y la localización; si no existe, se crea.</li>
+                        <li>Un certificado que ya estaba cargado no se duplica.</li>
+                        <li>Conviene subir de 100 a 200 certificados por vez.</li>
+                    </ul>
+                    <field name="archivo_ids" widget="many2many_binary" nolabel="1"/>
+                </div>
+                <field name="resultado" invisible="estado != 'hecho'" nolabel="1"/>
+                <footer>
+                    <button name="action_procesar" type="object" string="Cargar certificados" class="btn-primary"
+                            invisible="estado != 'borrador'"/>
+                    <button string="Cerrar" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_grua_carga" model="ir.actions.act_window">
+        <field name="name">Carga masiva de certificados</field>
+        <field name="res_model">e4.grua.carga</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

@@ -4,11 +4,31 @@ Registro de las grúas viajeras con su certificado y una etiqueta con QR para pe
 Quien escanea el QR ve, sin usuario de Odoo, si el certificado está **VIGENTE**, **POR VENCER** o **VENCIDO**,
 los datos de la grúa y el certificado para abrirlo o descargarlo.
 
-## Uso
+## Carga masiva
 
-1. *Certificados grúas viajeras* › *Grúas viajeras* › **Nuevo**: nombre, cliente, serie, capacidad, ubicación.
+*Carga masiva*: subir los PDFs de los certificados (o un ZIP). De cada PDF se lee la tabla del certificado
+(identificación, propietario, localización, No. de certificado, fechas, datos técnicos, reporte e inspector).
+
+- La grúa se busca por su **identificación**; si no existe se crea, con el nombre corto del archivo
+  (`NO CERT E4-1037 GV-15TON.pdf` → `GV-15TON`).
+- La **planta** se busca por propietario + localización; si no existe se crea. El nombre se puede cambiar.
+- Un certificado ya cargado (mismo No.) no se duplica. Uno más reciente renueva la grúa y actualiza sus datos.
+- Al final muestra qué se creó, qué se renovó y qué PDF no se pudo leer. Leer cada PDF toma ~0.1 s;
+  conviene subir de 100 a 200 por vez.
+
+## Plantas
+
+Vista principal: una tarjeta por planta con su propietario y cuántas grúas tiene vigentes, por vencer, vencidas y
+sin certificado. Dentro de la planta están sus grúas con su certificado y el botón para imprimir todas las etiquetas.
+
+## Uso manual
+
+1. *Certificados grúas viajeras* › *Grúas viajeras* › **Nuevo**: nombre corto (ej. GV-15TON), identificación,
+   marca del polipasto, capacidad nominal, voltaje, claro del puente, altura de izaje, propietario, área y localización.
    La empresa (E4) se toma de la empresa activa.
-2. Pestaña **Certificados** › *Agregar línea*: folio, quién lo emite, fechas y el PDF.
+2. Pestaña **Certificados** › *Agregar línea*: No. de certificado (ej. E4-1037), fecha de inspección,
+   reporte de inspección, prueba con carga, inspector y el PDF. La vigencia se llena sola (un año menos un día)
+   y se puede cambiar.
 3. Botón **Imprimir etiqueta QR** (o desde la lista, seleccionar varias › *Imprimir* › *Etiqueta QR de grúa*).
    La etiqueta mide 100 x 70 mm; conviene imprimirla en vinil laminado o placa.
 

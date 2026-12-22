@@ -49,19 +49,28 @@
                             <div class="body">
                                 <div class="name" t-out="grua.name"/>
                                 <table>
-                                    <tr t-if="grua.partner_id"><td class="l">Cliente</td><td class="v" t-out="grua.partner_id.name"/></tr>
-                                    <tr t-if="grua.numero_serie"><td class="l">Número de serie</td><td class="v" t-out="grua.numero_serie"/></tr>
-                                    <tr t-if="grua.capacidad"><td class="l">Capacidad</td><td class="v" t-out="grua.capacidad"/></tr>
-                                    <tr t-if="grua.marca or grua.modelo"><td class="l">Marca / modelo</td><td class="v"><t t-out="' / '.join(x for x in (grua.marca, grua.modelo) if x)"/></td></tr>
-                                    <tr t-if="grua.ubicacion"><td class="l">Ubicación</td><td class="v" t-out="grua.ubicacion"/></tr>
+                                    <tr t-if="grua.tipo"><td class="l">Tipo</td><td class="v" t-out="grua.tipo"/></tr>
+                                    <tr t-if="grua.numero_serie"><td class="l">Identificación</td><td class="v" t-out="grua.numero_serie"/></tr>
+                                    <tr t-if="grua.marca"><td class="l">Marca del polipasto</td><td class="v" t-out="grua.marca"/></tr>
+                                    <tr t-if="grua.modelo"><td class="l">Modelo</td><td class="v" t-out="grua.modelo"/></tr>
+                                    <tr t-if="grua.capacidad"><td class="l">Capacidad nominal</td><td class="v" t-out="grua.capacidad"/></tr>
+                                    <tr t-if="cert and cert.prueba_carga"><td class="l">Prueba con carga</td><td class="v" t-out="cert.prueba_carga"/></tr>
+                                    <tr t-if="grua.voltaje"><td class="l">Voltaje</td><td class="v" t-out="grua.voltaje"/></tr>
+                                    <tr t-if="grua.claro_puente"><td class="l">Claro del puente</td><td class="v" t-out="grua.claro_puente"/></tr>
+                                    <tr t-if="grua.altura_izaje"><td class="l">Altura de izaje</td><td class="v" t-out="grua.altura_izaje"/></tr>
+                                    <tr t-if="grua.ubicacion"><td class="l">Área</td><td class="v" t-out="grua.ubicacion"/></tr>
+                                    <tr t-if="grua.partner_id"><td class="l">Propietario</td><td class="v" t-out="grua.partner_id.name"/></tr>
+                                    <tr t-if="grua.localizacion"><td class="l">Localización</td><td class="v" t-out="grua.localizacion"/></tr>
                                 </table>
                                 <t t-if="cert">
                                     <div class="sec">CERTIFICADO</div>
                                     <table>
-                                        <tr t-if="cert.name"><td class="l">Folio</td><td class="v" t-out="cert.name"/></tr>
+                                        <tr t-if="cert.name"><td class="l">No. de certificado</td><td class="v" t-out="cert.name"/></tr>
+                                        <tr><td class="l">Fecha de inspección</td><td class="v" t-out="fmt(cert.fecha_emision)"/></tr>
+                                        <tr><td class="l">Vigencia</td><td class="v" t-out="fmt(cert.fecha_vencimiento)"/></tr>
+                                        <tr t-if="cert.reporte_inspeccion"><td class="l">Reporte de inspección</td><td class="v" t-out="cert.reporte_inspeccion"/></tr>
+                                        <tr t-if="cert.inspector"><td class="l">Inspector</td><td class="v" t-out="cert.inspector"/></tr>
                                         <tr t-if="cert.emitido_por"><td class="l">Emitido por</td><td class="v" t-out="cert.emitido_por"/></tr>
-                                        <tr><td class="l">Emisión</td><td class="v" t-out="fmt(cert.fecha_emision)"/></tr>
-                                        <tr><td class="l">Vencimiento</td><td class="v" t-out="fmt(cert.fecha_vencimiento)"/></tr>
                                     </table>
                                     <a class="btn" t-att-href="'/grua/%s/certificado' % token" target="_blank">Ver certificado</a>
                                     <a class="btn2" t-att-href="'/grua/%s/certificado?download=1' % token">Descargar</a>

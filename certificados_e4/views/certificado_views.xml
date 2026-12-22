@@ -7,7 +7,6 @@
             <list>
                 <field name="grua_id"/>
                 <field name="name"/>
-                <field name="emitido_por"/>
                 <field name="fecha_emision"/>
                 <field name="fecha_vencimiento"/>
                 <field name="company_id" groups="base.group_multi_company" optional="show"/>
@@ -26,12 +25,16 @@
                     <group>
                         <group>
                             <field name="grua_id"/>
-                            <field name="name"/>
+                            <field name="name" placeholder="Ej. E4-1037"/>
+                            <field name="reporte_inspeccion" placeholder="Ej. RI-GE4-1037-2025"/>
+                            <field name="prueba_carga" placeholder="Ej. 15 TON"/>
                             <field name="emitido_por"/>
                         </group>
                         <group>
                             <field name="fecha_emision"/>
                             <field name="fecha_vencimiento"/>
+                            <field name="inspector"/>
+                            <field name="inspector_cert"/>
                             <field name="archivo" filename="archivo_nombre"/>
                             <field name="archivo_nombre" invisible="1"/>
                         </group>
@@ -51,7 +54,7 @@
             <search>
                 <field name="grua_id"/>
                 <field name="name"/>
-                <field name="emitido_por"/>
+                <field name="reporte_inspeccion"/>
                 <filter name="vencidos" string="Vencidos"
                         domain="[('fecha_vencimiento', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
                 <group>

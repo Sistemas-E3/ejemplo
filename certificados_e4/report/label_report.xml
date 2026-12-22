@@ -49,9 +49,9 @@
                                              style="max-height: 10mm; max-width: 44mm;"/>
                                     </div>
                                     <div style="font-size: 11pt; font-weight: bold; line-height: 1.1; margin-top: 1mm;" t-out="grua.name"/>
-                                    <div t-if="grua.numero_serie" style="font-size: 9pt; margin-top: 1.5mm;">Serie: <b t-out="grua.numero_serie"/></div>
+                                    <div t-if="grua.numero_serie" style="font-size: 9pt; margin-top: 1.5mm;">ID: <b t-out="grua.numero_serie"/></div>
                                     <div t-if="grua.capacidad" style="font-size: 9pt; margin-top: 0.8mm;">Capacidad: <b t-out="grua.capacidad"/></div>
-                                    <div t-if="grua.partner_id" style="font-size: 9pt; margin-top: 0.8mm;">Cliente: <b t-out="grua.partner_id.name"/></div>
+                                    <div t-if="grua.ubicacion" style="font-size: 9pt; margin-top: 0.8mm;">Área: <b t-out="grua.ubicacion"/></div>
                                 </td>
                             </tr>
                         </table>

@@ -14,7 +14,9 @@ class GruaCase(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.hoy = fields.Date.context_today(cls.env["e4.grua"])
+        cls.planta = cls.env["e4.planta"].create({"name": "Planta prueba"})
         cls.grua = cls.env["e4.grua"].create({
+            "planta_id": cls.planta.id,
             "name": "Grúa 1 - Nave 2",
             "numero_serie": "SER-001",
             "capacidad": "5 ton",
@@ -38,7 +40,7 @@ class TestGrua(GruaCase):
         self.assertTrue(self.grua.token)
         self.assertTrue(self.grua.url_publica.endswith("/grua/%s" % self.grua.token))
         self.assertTrue(self.grua.qr_image)
-        otra = self.env["e4.grua"].create({"name": "Grúa 2"})
+        otra = self.env["e4.grua"].create({"name": "Grúa 2", "planta_id": self.planta.id})
         self.assertNotEqual(otra.token, self.grua.token)
 
     def test_estados(self):
@@ -52,6 +54,24 @@ class TestGrua(GruaCase):
         self.assertEqual(self.grua.estado, "por_vencer")
         nuevo.unlink()
         self.assertEqual(self.grua.certificado_actual_id, viejo)
+
+    def test_vigencia_un_anio(self):
+        from datetime import date
+        cert = self.env["e4.grua.certificado"].create({
+            "grua_id": self.grua.id,
+            "name": "E4-1037",
+            "fecha_emision": date(2026, 10, 21),
+            "archivo": PDF,
+        })
+        self.assertEqual(cert.fecha_vencimiento, date(2027, 10, 20))
+
+    def test_conteos_planta(self):
+        self.env["e4.grua"].create({"name": "Grúa 2", "planta_id": self.planta.id})
+        self._cert(self.hoy - timedelta(days=400), self.hoy - timedelta(days=35))
+        self.assertEqual(
+            (self.planta.grua_count, self.planta.vencidos, self.planta.sin_certificado, self.planta.vigentes),
+            (2, 1, 1, 0),
+        )
 
     def test_fechas_invalidas(self):
         with self.assertRaises(ValidationError):

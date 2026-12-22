@@ -19,16 +19,24 @@ class Grua(models.Model):
     _order = "name"
 
     name = fields.Char(string="Grúa", required=True, tracking=True,
-                       help="Nombre o número con el que se identifica la grúa, por ejemplo \"Grúa 3 - Nave 2\".")
+                       help="Nombre corto con el que se identifica la grúa, por ejemplo \"GV-15TON\".")
     active = fields.Boolean(default=True)
-    company_id = fields.Many2one("res.company", string="Empresa", required=True,
-                                 default=lambda self: self.env.company, tracking=True)
-    partner_id = fields.Many2one("res.partner", string="Cliente", tracking=True)
-    numero_serie = fields.Char(string="Número de serie", tracking=True)
-    marca = fields.Char()
+    company_id = fields.Many2one(related="planta_id.company_id", string="Empresa", store=True, index=True)
+    tipo = fields.Char(string="Tipo", default="Viajera")
+    planta_id = fields.Many2one("e4.planta", string="Planta", required=True, index=True,
+                                ondelete="restrict", tracking=True)
+    partner_id = fields.Many2one(related="planta_id.partner_id", string="Propietario", store=True)
+    numero_serie = fields.Char(string="Identificación", tracking=True, index="trigram",
+                               help="Identificación de la grúa tal como aparece en el certificado, "
+                               "por ejemplo EFGV15TONPESS1026.")
+    marca = fields.Char(string="Marca del polipasto")
     modelo = fields.Char()
-    capacidad = fields.Char(string="Capacidad", tracking=True, help="Por ejemplo \"5 ton\".")
-    ubicacion = fields.Char(string="Ubicación", tracking=True)
+    capacidad = fields.Char(string="Capacidad nominal", tracking=True, help="Por ejemplo \"15 TON\" o \"350KG\".")
+    ubicacion = fields.Char(string="Área", tracking=True, help="Área de la planta donde está la grúa, por ejemplo ALMACEN.")
+    localizacion = fields.Text(related="planta_id.localizacion")
+    voltaje = fields.Char()
+    claro_puente = fields.Char(string="Claro del puente", help="Por ejemplo \"13,338mm\".")
+    altura_izaje = fields.Char(string="Altura de izaje", help="Por ejemplo \"3845mm\".")
     responsable_id = fields.Many2one("res.users", string="Responsable",
                                      default=lambda self: self.env.user, tracking=True,
                                      help="Recibe el aviso antes de que venza el certificado.")
@@ -61,6 +69,11 @@ class Grua(models.Model):
             if not vals.get("token"):
                 vals["token"] = self._new_token()
         return super().create(vals_list)
+
+    @api.onchange("planta_id")
+    def _onchange_planta_responsable(self):
+        if self.planta_id.responsable_id:
+            self.responsable_id = self.planta_id.responsable_id
 
     @api.model
     def _new_token(self):

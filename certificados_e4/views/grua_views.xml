@@ -7,10 +7,12 @@
             <list decoration-danger="estado == 'vencido'" decoration-warning="estado == 'por_vencer'"
                   decoration-muted="estado == 'sin_certificado'">
                 <field name="name"/>
-                <field name="partner_id"/>
+                <field name="planta_id"/>
+                <field name="partner_id" optional="hide"/>
                 <field name="numero_serie"/>
                 <field name="capacidad"/>
                 <field name="ubicacion" optional="show"/>
+                <field name="certificado_actual_id" optional="show" string="No. de certificado"/>
                 <field name="company_id" groups="base.group_multi_company" optional="show"/>
                 <field name="fecha_vencimiento"/>
                 <field name="estado" widget="badge" decoration-success="estado == 'vigente'"
@@ -40,16 +42,24 @@
                     <field name="active" invisible="1"/>
                     <div class="oe_title">
                         <label for="name"/>
-                        <h1><field name="name" placeholder="Ej. Grúa 3 - Nave 2"/></h1>
+                        <h1><field name="name" placeholder="Ej. GV-15TON"/></h1>
                     </div>
                     <group>
                         <group string="Grúa">
-                            <field name="partner_id"/>
-                            <field name="numero_serie"/>
-                            <field name="capacidad" placeholder="Ej. 5 ton"/>
+                            <field name="tipo"/>
+                            <field name="numero_serie" placeholder="Ej. EFGV15TONPESS1026"/>
                             <field name="marca"/>
                             <field name="modelo"/>
-                            <field name="ubicacion"/>
+                            <field name="capacidad" placeholder="Ej. 15 TON"/>
+                            <field name="voltaje" placeholder="Ej. 220 VAC"/>
+                            <field name="claro_puente" placeholder="Ej. 13,338mm"/>
+                            <field name="altura_izaje" placeholder="Ej. 3845mm"/>
+                        </group>
+                        <group string="Ubicación">
+                            <field name="planta_id"/>
+                            <field name="partner_id"/>
+                            <field name="ubicacion" placeholder="Ej. ALMACEN"/>
+                            <field name="localizacion"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                         <group string="Certificado vigente">
@@ -64,11 +74,13 @@
                             <field name="certificado_ids" context="{'default_grua_id': id}">
                                 <list editable="bottom">
                                     <field name="name"/>
-                                    <field name="emitido_por"/>
                                     <field name="fecha_emision"/>
                                     <field name="fecha_vencimiento"/>
                                     <field name="archivo" filename="archivo_nombre" widget="binary"/>
                                     <field name="archivo_nombre" column_invisible="1"/>
+                                    <field name="prueba_carga" optional="show"/>
+                                    <field name="reporte_inspeccion" optional="show"/>
+                                    <field name="inspector" optional="hide"/>
                                 </list>
                             </field>
                         </page>
@@ -106,7 +118,8 @@
         <field name="model">e4.grua</field>
         <field name="arch" type="xml">
             <search>
-                <field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('numero_serie', 'ilike', self), ('ubicacion', 'ilike', self)]"/>
+                <field name="name" filter_domain="['|', '|', '|', ('name', 'ilike', self), ('numero_serie', 'ilike', self), ('ubicacion', 'ilike', self), ('certificado_ids.name', 'ilike', self)]"/>
+                <field name="planta_id"/>
                 <field name="partner_id"/>
                 <field name="numero_serie"/>
                 <filter name="vencidas" string="Vencidas"
@@ -117,7 +130,8 @@
                 <separator/>
                 <filter name="archivadas" string="Archivadas" domain="[('active', '=', False)]"/>
                 <group>
-                    <filter name="group_partner" string="Cliente" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_planta" string="Planta" context="{'group_by': 'planta_id'}"/>
+                    <filter name="group_partner" string="Propietario" context="{'group_by': 'partner_id'}"/>
                     <filter name="group_company" string="Empresa" context="{'group_by': 'company_id'}"/>
                 </group>
             </search>

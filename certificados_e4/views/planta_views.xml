@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_planta_kanban" model="ir.ui.view">
+        <field name="name">e4.planta.kanban</field>
+        <field name="model">e4.planta</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <field name="vencidos"/>
+                <field name="por_vencer"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold fs-5"/>
+                            <span t-if="record.vencidos.raw_value" class="badge text-bg-danger align-self-start">Con vencidos</span>
+                            <span t-elif="record.por_vencer.raw_value" class="badge text-bg-warning align-self-start">Por vencer</span>
+                        </div>
+                        <field name="partner_id" class="text-muted"/>
+                        <field name="localizacion" class="small text-muted text-truncate"/>
+                        <div class="d-flex gap-2 mt-2 flex-wrap">
+                            <span class="badge rounded-pill text-bg-success"><field name="vigentes"/> vigentes</span>
+                            <span class="badge rounded-pill text-bg-warning"><field name="por_vencer"/> por vencer</span>
+                            <span class="badge rounded-pill text-bg-danger"><field name="vencidos"/> vencidos</span>
+                            <span class="badge rounded-pill text-bg-secondary"><field name="sin_certificado"/> sin certificado</span>
+                        </div>
+                        <div class="small mt-2">
+                            <field name="grua_count"/> grúas · próximo vencimiento: <field name="proximo_vencimiento"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_planta_list" model="ir.ui.view">
+        <field name="name">e4.planta.list</field>
+        <field name="model">e4.planta</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="vencidos" decoration-warning="not vencidos and por_vencer">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="localizacion" optional="hide"/>
+                <field name="grua_count" string="Grúas"/>
+                <field name="vigentes" string="Vigentes"/>
+                <field name="por_vencer"/>
+                <field name="vencidos" string="Vencidos"/>
+                <field name="sin_certificado" optional="show"/>
+                <field name="proximo_vencimiento"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_planta_form" model="ir.ui.view">
+        <field name="name">e4.planta.form</field>
+        <field name="model">e4.planta</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_imprimir_etiquetas" type="object" string="Imprimir etiquetas de la planta"
+                            class="btn-primary" invisible="not grua_count"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_ver_gruas" type="object" class="oe_stat_button" icon="fa-cubes">
+                            <field name="grua_count" widget="statinfo" string="Grúas"/>
+                        </button>
+                        <button name="action_ver_por_vencer" type="object" class="oe_stat_button text-warning" icon="fa-clock-o">
+                            <field name="por_vencer" widget="statinfo" string="Por vencer"/>
+                        </button>
+                        <button name="action_ver_vencidas" type="object" class="oe_stat_button text-danger" icon="fa-exclamation-triangle">
+                            <field name="vencidos" widget="statinfo" string="Vencidos"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archivada" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Ej. Energy Loma Real"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="localizacion"/>
+                        </group>
+                        <group>
+                            <field name="vigentes"/>
+                            <field name="sin_certificado"/>
+                            <field name="proximo_vencimiento"/>
+                            <field name="responsable_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Grúas" name="gruas">
+                            <field name="grua_ids" context="{'default_planta_id': id}">
+                                <list decoration-danger="estado == 'vencido'" decoration-warning="estado == 'por_vencer'"
+                                      decoration-muted="estado == 'sin_certificado'">
+                                    <field name="name"/>
+                                    <field name="numero_serie"/>
+                                    <field name="ubicacion"/>
+                                    <field name="capacidad"/>
+                                    <field name="certificado_actual_id" string="Certificado"/>
+                                    <field name="fecha_vencimiento"/>
+                                    <field name="estado" widget="badge" decoration-success="estado == 'vigente'"
+                                           decoration-warning="estado == 'por_vencer'" decoration-danger="estado == 'vencido'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notas" name="notas">
+                            <field name="notas"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_planta_search" model="ir.ui.view">
+        <field name="name">e4.planta.search</field>
+        <field name="model">e4.planta</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('localizacion', 'ilike', self), ('partner_id', 'ilike', self)]"/>
+                <field name="partner_id"/>
+                <filter name="con_vencidas" string="Con certificados vencidos"
+                        domain="[('grua_ids.fecha_vencimiento', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="con_por_vencer" string="Con certificados que vencen en 30 días"
+                        domain="[('grua_ids.fecha_vencimiento', '&gt;=', context_today().strftime('%Y-%m-%d')), ('grua_ids.fecha_vencimiento', '&lt;=', (context_today() + relativedelta(days=30)).strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="archivadas" string="Archivadas" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_partner" string="Propietario" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_planta" model="ir.actions.act_window">
+        <field name="name">Plantas</field>
+        <field name="res_model">e4.planta</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Todavía no hay plantas</p>
+            <p>Usa <b>Carga masiva</b> para subir los PDFs de los certificados: las plantas y grúas se crean solas.</p>
+        </field>
+    </record>
+</odoo>
