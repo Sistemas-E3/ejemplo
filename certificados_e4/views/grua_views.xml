@@ -126,15 +126,52 @@
                         domain="[('fecha_vencimiento', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
                 <filter name="por_vencer" string="Vencen en 30 días"
                         domain="[('fecha_vencimiento', '&gt;=', context_today().strftime('%Y-%m-%d')), ('fecha_vencimiento', '&lt;=', (context_today() + relativedelta(days=30)).strftime('%Y-%m-%d'))]"/>
+                <filter name="proximos" string="Vencidas o vencen en 90 días"
+                        domain="[('fecha_vencimiento', '&lt;=', (context_today() + relativedelta(days=90)).strftime('%Y-%m-%d'))]"/>
                 <filter name="sin_certificado" string="Sin certificado" domain="[('certificado_actual_id', '=', False)]"/>
                 <separator/>
                 <filter name="archivadas" string="Archivadas" domain="[('active', '=', False)]"/>
                 <group>
+                    <filter name="group_mes" string="Mes de vencimiento" context="{'group_by': 'fecha_vencimiento:month'}"/>
                     <filter name="group_planta" string="Planta" context="{'group_by': 'planta_id'}"/>
                     <filter name="group_partner" string="Propietario" context="{'group_by': 'partner_id'}"/>
                     <filter name="group_company" string="Empresa" context="{'group_by': 'company_id'}"/>
                 </group>
             </search>
+        </field>
+    </record>
+
+    <record id="view_grua_list_vencimientos" model="ir.ui.view">
+        <field name="name">e4.grua.list.vencimientos</field>
+        <field name="model">e4.grua</field>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <list default_order="fecha_vencimiento asc">
+                <field name="fecha_vencimiento"/>
+                <field name="dias_restantes"/>
+                <field name="estado" widget="badge" decoration-success="estado == 'vigente'"
+                       decoration-warning="estado == 'por_vencer'" decoration-danger="estado == 'vencido'"/>
+                <field name="name"/>
+                <field name="numero_serie" optional="show"/>
+                <field name="partner_id" string="Cliente"/>
+                <field name="planta_id"/>
+                <field name="ubicacion" optional="show"/>
+                <field name="certificado_actual_id" string="Certificado"/>
+                <field name="responsable_id" widget="many2one_avatar_user" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_grua_vencimientos" model="ir.actions.act_window">
+        <field name="name">Próximos vencimientos</field>
+        <field name="res_model">e4.grua</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_grua_list_vencimientos"/>
+        <field name="domain">[('certificado_actual_id', '!=', False)]</field>
+        <field name="context">{'search_default_proximos': 1, 'search_default_group_mes': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Ninguna grúa vence en los próximos 90 días</p>
+            <p>Quita el filtro para ver todos los vencimientos.</p>
         </field>
     </record>
 

@@ -18,8 +18,13 @@ los datos de la grúa y el certificado para abrirlo o descargarlo.
 
 ## Plantas
 
-Vista principal: una tarjeta por planta con su propietario y cuántas grúas tiene vigentes, por vencer, vencidas y
+Vista principal, agrupada por cliente (propietario): una tarjeta por planta con su propietario y cuántas grúas tiene vigentes, por vencer, vencidas y
 sin certificado. Dentro de la planta están sus grúas con su certificado y el botón para imprimir todas las etiquetas.
+
+## Próximos vencimientos
+
+Lista de grúas ordenada por vigencia y agrupada por mes, con días restantes. Por defecto muestra las vencidas
+y las que vencen en los próximos 90 días.
 
 ## Uso manual
 

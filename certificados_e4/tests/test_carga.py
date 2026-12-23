@@ -10,7 +10,7 @@ from odoo.tests import TransactionCase, tagged
 from ..models.lector_pdf import fecha_es, leer_certificado
 
 
-def certificado_pdf(numero="E4-1037", identificacion="EFGV15TONPESS1026", inspeccion="21 de octubre de 2026",
+def certificado_pdf(numero="E4-9037", identificacion="PRUEBA15TON0001", inspeccion="21 de octubre de 2026",
                     vigencia="20 de octubre de 2027", propietario="Energy de Prueba S. de R.L. de C.V.",
                     area="ALMACEN"):
     """PDF con el mismo acomodo que los certificados de E4 (tabla de etiquetas y valores)."""
@@ -60,8 +60,8 @@ class TestCarga(TransactionCase):
 
     def test_lector(self):
         datos = leer_certificado(certificado_pdf())
-        self.assertEqual(datos["identificacion"], "EFGV15TONPESS1026")
-        self.assertEqual(datos["numero"], "E4-1037")
+        self.assertEqual(datos["identificacion"], "PRUEBA15TON0001")
+        self.assertEqual(datos["numero"], "E4-9037")
         self.assertEqual(datos["area"], "ALMACEN")
         self.assertEqual(datos["claro_puente"], "13,338mm")
         self.assertEqual(datos["altura_izaje"], "3845mm")
@@ -70,7 +70,7 @@ class TestCarga(TransactionCase):
         self.assertEqual(datos["localizacion"], "Boulevard Prueba No. 1160 Fracc Prueba 88715 Reynosa Mexico")
         self.assertEqual(datos["fecha_inspeccion"], date(2026, 10, 21))
         self.assertEqual(datos["vigencia"], date(2027, 10, 20))
-        self.assertEqual(datos["reporte_inspeccion"], "RI-GE4-1037-2026")
+        self.assertEqual(datos["reporte_inspeccion"], "RI-GE4-9037-2026")
         self.assertEqual(datos["inspector"], "Inspector De Prueba")
         self.assertEqual(datos["inspector_cert"], "26101459")
 
@@ -85,10 +85,10 @@ class TestCarga(TransactionCase):
     def test_carga_masiva(self):
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w") as archivo_zip:
-            archivo_zip.writestr("certs/NO CERT E4-1038 GV-350KG.pdf",
-                                 certificado_pdf("E4-1038", "EFGV350KG", area="CUARTO DE CABEZAS"))
+            archivo_zip.writestr("certs/NO CERT E4-9038 GV-350KG.pdf",
+                                 certificado_pdf("E4-9038", "PRUEBA350KG", area="CUARTO DE CABEZAS"))
         carga = self._cargar([
-            ("NO CERT E4-1037 GV-15TON.pdf", certificado_pdf()),
+            ("NO CERT E4-9037 GV-15TON.pdf", certificado_pdf()),
             ("certificados.zip", buffer.getvalue()),
             ("roto.pdf", b"esto no es un pdf"),
         ])
@@ -96,21 +96,21 @@ class TestCarga(TransactionCase):
         plantas = self.env["e4.planta"].search([("partner_id.name", "=", "Energy de Prueba S. de R.L. de C.V.")])
         self.assertEqual(len(plantas), 1, "Dos grúas de la misma planta comparten planta")
         self.assertEqual(plantas.name, "Energy de Prueba - Boulevard Prueba No. 1160 Fracc")
-        self.assertEqual(plantas.grua_count, 2)
-        grua = plantas.grua_ids.filtered(lambda g: g.numero_serie == "EFGV15TONPESS1026")
+        self.assertEqual(plantas.grua_count, 2, carga.resultado)
+        grua = plantas.grua_ids.filtered(lambda g: g.numero_serie == "PRUEBA15TON0001")
         self.assertEqual(grua.name, "GV-15TON")
         self.assertEqual(grua.ubicacion, "ALMACEN")
-        self.assertEqual(grua.certificado_actual_id.name, "E4-1037")
+        self.assertEqual(grua.certificado_actual_id.name, "E4-9037")
         self.assertEqual(grua.fecha_vencimiento, date(2027, 10, 20))
         self.assertTrue(grua.certificado_actual_id.archivo)
 
         # Renovación: misma grúa, certificado nuevo; y el repetido no se duplica.
         self._cargar([
-            ("NO CERT E4-2001 GV-15TON.pdf", certificado_pdf(
-                "E4-2001", inspeccion="20 de octubre de 2027", vigencia="19 de octubre de 2028", area="NAVE 2")),
-            ("NO CERT E4-1037 GV-15TON.pdf", certificado_pdf()),
+            ("NO CERT E4-9901 GV-15TON.pdf", certificado_pdf(
+                "E4-9901", inspeccion="20 de octubre de 2027", vigencia="19 de octubre de 2028", area="NAVE 2")),
+            ("NO CERT E4-9037 GV-15TON.pdf", certificado_pdf()),
         ])
         self.assertEqual(len(grua.certificado_ids), 2)
-        self.assertEqual(grua.certificado_actual_id.name, "E4-2001")
+        self.assertEqual(grua.certificado_actual_id.name, "E4-9901")
         self.assertEqual(grua.ubicacion, "NAVE 2")
         self.assertEqual(plantas.grua_count, 2)

@@ -51,6 +51,8 @@ class Grua(models.Model):
     fecha_vencimiento = fields.Date(related="certificado_actual_id.fecha_vencimiento",
                                     string="Vence", store=True)
     estado = fields.Selection(ESTADOS, compute="_compute_estado", string="Estado")
+    dias_restantes = fields.Integer(string="Días restantes", compute="_compute_estado",
+                                    help="Días que faltan para el vencimiento; negativo si ya venció.")
     aviso_certificado_id = fields.Many2one("e4.grua.certificado", copy=False, readonly=True,
                                            help="Certificado del que ya se envió el aviso de vencimiento.")
 
@@ -98,6 +100,7 @@ class Grua(models.Model):
         hoy = fields.Date.context_today(self)
         for grua in self:
             grua.estado = grua._estado_en(hoy)
+            grua.dias_restantes = (grua.fecha_vencimiento - hoy).days if grua.fecha_vencimiento else 0
 
     def _estado_en(self, hoy):
         self.ensure_one()

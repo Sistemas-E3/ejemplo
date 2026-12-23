@@ -5,6 +5,7 @@
               action="action_planta"
               groups="group_certificados_user"/>
     <menuitem id="menu_plantas" name="Plantas" parent="menu_root" action="action_planta" sequence="5"/>
+    <menuitem id="menu_vencimientos" name="Próximos vencimientos" parent="menu_root" action="action_grua_vencimientos" sequence="7"/>
     <menuitem id="menu_gruas" name="Grúas" parent="menu_root" action="action_grua" sequence="10"/>
     <menuitem id="menu_certificados" name="Certificados" parent="menu_root" action="action_certificado" sequence="20"/>
     <menuitem id="menu_carga" name="Carga masiva" parent="menu_root" action="action_grua_carga" sequence="30"

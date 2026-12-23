@@ -4,7 +4,7 @@
         <field name="name">e4.planta.kanban</field>
         <field name="model">e4.planta</field>
         <field name="arch" type="xml">
-            <kanban>
+            <kanban default_group_by="partner_id" group_create="false" group_delete="false" group_edit="false" records_draggable="false">
                 <field name="vencidos"/>
                 <field name="por_vencer"/>
                 <templates>
@@ -37,8 +37,8 @@
         <field name="arch" type="xml">
             <list decoration-danger="vencidos" decoration-warning="not vencidos and por_vencer">
                 <field name="name"/>
-                <field name="partner_id"/>
-                <field name="localizacion" optional="hide"/>
+                <field name="partner_id" optional="hide"/>
+                <field name="localizacion" optional="show"/>
                 <field name="grua_count" string="Grúas"/>
                 <field name="vigentes" string="Vigentes"/>
                 <field name="por_vencer"/>
@@ -93,7 +93,7 @@
                     <notebook>
                         <page string="Grúas" name="gruas">
                             <field name="grua_ids" context="{'default_planta_id': id}">
-                                <list decoration-danger="estado == 'vencido'" decoration-warning="estado == 'por_vencer'"
+                                <list default_order="fecha_vencimiento asc" decoration-danger="estado == 'vencido'" decoration-warning="estado == 'por_vencer'"
                                       decoration-muted="estado == 'sin_certificado'">
                                     <field name="name"/>
                                     <field name="numero_serie"/>
@@ -140,6 +140,7 @@
         <field name="name">Plantas</field>
         <field name="res_model">e4.planta</field>
         <field name="view_mode">kanban,list,form</field>
+        <field name="context">{'search_default_group_partner': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Todavía no hay plantas</p>
             <p>Usa <b>Carga masiva</b> para subir los PDFs de los certificados: las plantas y grúas se crean solas.</p>
