@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="public_page" name="Certificado de grúa viajera">
+        <html lang="es">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <meta name="robots" content="noindex, nofollow"/>
+                <title>Certificado de grúa viajera</title>
+                <style>
+                    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f2f0ed;color:#000}
+                    .wrap{max-width:460px;margin:0 auto;padding:24px 16px}
+                    .card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+                    .head{padding:16px;text-align:center;border-bottom:4px solid #C8102E}
+                    .head img{max-height:56px;max-width:200px;display:block;margin:0 auto 8px}
+                    .head .t{font-weight:bold;letter-spacing:1px;font-size:14px}
+                    .status{padding:20px;text-align:center;color:#fff;font-size:28px;font-weight:bold;letter-spacing:2px}
+                    .status small{display:block;font-size:15px;letter-spacing:0;font-weight:normal;margin-top:6px}
+                    .ok{background:#1b7f3a}.warn{background:#c77700}.bad{background:#C8102E}.unk{background:#555}
+                    .body{padding:18px 22px}
+                    .name{font-size:22px;font-weight:bold;text-align:center;text-transform:uppercase;margin-bottom:14px}
+                    table{width:100%;border-collapse:collapse;font-size:16px}
+                    td{padding:7px 0;border-bottom:1px solid #eee;vertical-align:top}
+                    td.l{color:#555;width:45%}
+                    td.v{font-weight:bold;text-align:right}
+                    .sec{margin-top:18px;font-size:13px;font-weight:bold;color:#C8102E;letter-spacing:1px}
+                    .btn{display:block;text-align:center;background:#000;color:#fff;text-decoration:none;padding:15px;border-radius:10px;font-size:17px;font-weight:bold;margin-top:18px}
+                    .btn2{display:block;text-align:center;color:#000;padding:12px;font-size:15px}
+                    .msg{text-align:center;padding:22px}
+                    .foot{font-size:13px;color:#444;text-align:center;padding:14px}
+                </style>
+            </head>
+            <body>
+                <div class="wrap">
+                    <div class="card">
+                        <div class="head">
+                            <img t-if="found and grua.company_id.logo" t-att-src="image_data_uri(grua.company_id.logo)" alt="Logo"/>
+                            <div class="t">CERTIFICADO DE GRÚA VIAJERA</div>
+                        </div>
+                        <t t-if="not found">
+                            <div class="status unk">QR NO VÁLIDO</div>
+                            <div class="msg">Este código no corresponde a ninguna grúa registrada.</div>
+                        </t>
+                        <t t-else="">
+                            <div t-if="estado == 'vigente'" class="status ok">✔ VIGENTE<small>Vence el <t t-out="fmt(cert.fecha_vencimiento)"/></small></div>
+                            <div t-elif="estado == 'por_vencer'" class="status warn">✔ VIGENTE<small>Por vencer: vence el <t t-out="fmt(cert.fecha_vencimiento)"/></small></div>
+                            <div t-elif="estado == 'vencido'" class="status bad">✖ VENCIDO<small>Venció el <t t-out="fmt(cert.fecha_vencimiento)"/></small></div>
+                            <div t-else="" class="status unk">SIN CERTIFICADO</div>
+                            <div class="body">
+                                <div class="name" t-out="grua.name"/>
+                                <table>
+                                    <tr t-if="grua.tipo"><td class="l">Tipo</td><td class="v" t-out="grua.tipo"/></tr>
+                                    <tr t-if="grua.numero_serie"><td class="l">Identificación</td><td class="v" t-out="grua.numero_serie"/></tr>
+                                    <tr t-if="grua.marca"><td class="l">Marca del polipasto</td><td class="v" t-out="grua.marca"/></tr>
+                                    <tr t-if="grua.modelo"><td class="l">Modelo</td><td class="v" t-out="grua.modelo"/></tr>
+                                    <tr t-if="grua.capacidad"><td class="l">Capacidad nominal</td><td class="v" t-out="grua.capacidad"/></tr>
+                                    <tr t-if="cert and cert.prueba_carga"><td class="l">Prueba con carga</td><td class="v" t-out="cert.prueba_carga"/></tr>
+                                    <tr t-if="grua.voltaje"><td class="l">Voltaje</td><td class="v" t-out="grua.voltaje"/></tr>
+                                    <tr t-if="grua.claro_puente"><td class="l">Claro del puente</td><td class="v" t-out="grua.claro_puente"/></tr>
+                                    <tr t-if="grua.altura_izaje"><td class="l">Altura de izaje</td><td class="v" t-out="grua.altura_izaje"/></tr>
+                                    <tr t-if="grua.ubicacion"><td class="l">Área</td><td class="v" t-out="grua.ubicacion"/></tr>
+                                    <tr t-if="grua.partner_id"><td class="l">Propietario</td><td class="v" t-out="grua.partner_id.name"/></tr>
+                                    <tr t-if="grua.localizacion"><td class="l">Localización</td><td class="v" t-out="grua.localizacion"/></tr>
+                                </table>
+                                <t t-if="cert">
+                                    <div class="sec">CERTIFICADO</div>
+                                    <table>
+                                        <tr t-if="cert.name"><td class="l">No. de certificado</td><td class="v" t-out="cert.name"/></tr>
+                                        <tr><td class="l">Fecha de inspección</td><td class="v" t-out="fmt(cert.fecha_emision)"/></tr>
+                                        <tr><td class="l">Vigencia</td><td class="v" t-out="fmt(cert.fecha_vencimiento)"/></tr>
+                                        <tr t-if="cert.reporte_inspeccion"><td class="l">Reporte de inspección</td><td class="v" t-out="cert.reporte_inspeccion"/></tr>
+                                        <tr t-if="cert.inspector"><td class="l">Inspector</td><td class="v" t-out="cert.inspector"/></tr>
+                                        <tr t-if="cert.emitido_por"><td class="l">Emitido por</td><td class="v" t-out="cert.emitido_por"/></tr>
+                                    </table>
+                                    <a class="btn" t-att-href="'/grua/%s/certificado' % token" target="_blank">Ver certificado</a>
+                                    <a class="btn2" t-att-href="'/grua/%s/certificado?download=1' % token">Descargar</a>
+                                </t>
+                                <div t-if="estado in ('vencido', 'sin_certificado')" class="msg" style="font-weight:bold">
+                                    Esta grúa no cuenta con certificado vigente.
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                    <div class="foot">
+                        <t t-if="found"><t t-out="grua.company_id.name"/> · </t>Consultado el <t t-out="checked_at"/>
+                    </div>
+                </div>
+            </body>
+        </html>
+    </template>
+</odoo>

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_etiqueta_grua" model="report.paperformat">
+        <field name="name">Etiqueta grúa viajera 100 x 70 mm</field>
+        <field name="format">custom</field>
+        <field name="page_width">100</field>
+        <field name="page_height">70</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">3</field>
+        <field name="margin_bottom">3</field>
+        <field name="margin_left">3</field>
+        <field name="margin_right">3</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">96</field>
+        <field name="disable_shrinking" eval="True"/>
+    </record>
+
+    <record id="action_report_etiqueta_grua" model="ir.actions.report">
+        <field name="name">Etiqueta QR de grúa</field>
+        <field name="model">e4.grua</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">certificados_e4.report_etiqueta_grua</field>
+        <field name="report_file">certificados_e4.report_etiqueta_grua</field>
+        <field name="print_report_name">'Etiqueta QR - %s' % object.name</field>
+        <field name="paperformat_id" ref="paperformat_etiqueta_grua"/>
+        <field name="binding_model_id" ref="model_e4_grua"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_etiqueta_grua">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.basic_layout">
+                <t t-set="grua" t-value="o"/>
+                <div class="page" style="font-family: Arial, Helvetica, sans-serif; color: #000;">
+                    <div style="border: 2px solid #000; border-radius: 4mm; height: 62mm; overflow: hidden;">
+                        <div style="background: #C8102E; color: #fff; text-align: center; font-weight: bold; font-size: 13pt; letter-spacing: 1px; padding: 1.2mm 0;">
+                            CERTIFICADO DE GRÚA VIAJERA
+                        </div>
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <tr>
+                                <td style="border: 0; width: 44mm; padding: 1.5mm 0 0 2mm; vertical-align: top;">
+                                    <img t-att-src="image_data_uri(grua.qr_image)" style="width: 42mm; height: 42mm;"/>
+                                </td>
+                                <td style="border: 0; vertical-align: top; padding: 2mm 2mm 0 2mm;">
+                                    <div style="text-align: center; height: 11mm;">
+                                        <img t-if="grua.company_id.logo" t-att-src="image_data_uri(grua.company_id.logo)"
+                                             style="max-height: 10mm; max-width: 44mm;"/>
+                                    </div>
+                                    <div style="font-size: 11pt; font-weight: bold; line-height: 1.1; margin-top: 1mm;" t-out="grua.name"/>
+                                    <div t-if="grua.numero_serie" style="font-size: 9pt; margin-top: 1.5mm;">ID: <b t-out="grua.numero_serie"/></div>
+                                    <div t-if="grua.capacidad" style="font-size: 9pt; margin-top: 0.8mm;">Capacidad: <b t-out="grua.capacidad"/></div>
+                                    <div t-if="grua.ubicacion" style="font-size: 9pt; margin-top: 0.8mm;">Área: <b t-out="grua.ubicacion"/></div>
+                                </td>
+                            </tr>
+                        </table>
+                        <div style="text-align: center; font-size: 9.5pt; font-weight: bold; padding-top: 1mm;">
+                            Escanee el QR para ver la vigencia y el certificado
+                        </div>
+                    </div>
+                </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
